@@ -1,0 +1,193 @@
+# Ontraport CSV Exporter
+
+## Import contact logs into HubSpot
+
+The Prisma/PostgreSQL migration service supports millions of logs with durable jobs, separate batches for Emails, Calls, Tasks, Meetings, Communications and Notes, contact associations, shared rate budgets, failed-record history, selective retries and uncertain-write reconciliation. Payloads use [verified Ontraport field/type mappings](docs/contact-log-mapping.md). Winston records batch progress.
+
+Follow the [pgAdmin setup and migration runbook](docs/activity-migration.md). Configure `.env` from `.env.example`, then:
+
+```bash
+npm ci
+npm run db:generate
+npm run db:migrate
+npm run migration -- init
+npm run migration -- sync-contacts
+npm run migration -- reader --once
+npm run migration -- dry-run
+npm run migration -- worker --once
+# Verify the pilot activities in HubSpot, then run continuously:
+npm run migration -- start
+```
+
+Inspect progress using `npm run migration -- status`, errors using `npm run migration -- errors`, and one record using `npm run migration -- job --log-id 123456`. Run `npm run migration -- help` for recovery commands. The `import:activities` alias now uses this database service. Existing CSV export endpoints continue to work.
+
+For a small test using a CSV of contact emails/Ontraport IDs, follow the [CSV activity test guide](docs/csv-activity-test.md). Use `npm run test:csv-activities -- --file data/test-contacts.csv --dry-run` to preview, then the same command with `--write` to create the selected activities.
+
+A clean, production-ready Express.js service that connects to the **Ontraport REST API**, paginates through every record in any object type, and delivers a downloadable CSV file — both as a browser download and as a timestamped backup on disk.
+
+---
+
+## Folder Structure
+
+```
+ontraport_integration/
+├── exports/                   # Auto-created; holds timestamped backup CSVs
+│   └── .gitkeep
+├── src/
+│   ├── server.js              # Express app + route handlers
+│   ├── ontraport.js           # API client (pagination, rate-limit, retry)
+│   └── csvHelper.js           # JSON → CSV conversion & file persistence
+├── .env                       # Your credentials (never commit this)
+├── .env.example               # Template to copy
+├── package.json
+└── README.md
+```
+
+---
+
+## Quick Start
+
+```bash
+# 1. Clone / navigate to the project
+cd ontraport_integration
+
+# 2. Install dependencies
+npm install
+
+# 3. Create your .env file
+cp .env.example .env
+#    → Open .env and fill in ONTRAPORT_API_KEY and ONTRAPORT_APP_ID
+
+# 4. Start the server
+npm start          # production
+npm run dev        # auto-reload with nodemon
+```
+
+The server starts at **http://localhost:3000** (override with `PORT=` in `.env`).
+
+---
+
+## Endpoints
+
+| Method | Route | Description |
+|--------|-------|-------------|
+| `GET` | `/` | Health check |
+| `GET` | `/api/objects` | List all Ontraport object types with their IDs |
+| `GET` | `/api/export/:objectId` | Export all records for the given object as CSV |
+| `GET` | `/api/export` | Same as above, defaults to `objectId=0` (Contacts) |
+
+### Common Object IDs
+
+| ID | Object |
+|----|--------|
+| `0` | Contacts |
+| `14` | Deals |
+| `69` | Companies (typical – confirm with `/api/objects`) |
+
+> Use `GET /api/objects` to discover the exact ID for any custom object in your account.
+
+### Export Query Params
+
+| Param | Default | Description |
+|-------|---------|-------------|
+| `filename` | `ontraport_obj{id}` | Override the download filename (no `.csv` extension needed) |
+
+**Example:**
+```
+GET /api/export/0?filename=contacts_nov_2026
+→ downloads  contacts_nov_2026_2026-11-18.csv
+```
+
+---
+
+## Environment Variables
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `ONTRAPORT_API_KEY` | ✅ | — | Your Ontraport API key |
+| `ONTRAPORT_APP_ID` | ✅ | — | Your Ontraport App ID |
+| `PORT` | ❌ | `3000` | HTTP server port |
+| `EXPORT_DELAY_MS` | ❌ | `350` | Delay (ms) between paginated requests |
+| `EXPORT_PAGE_SIZE` | ❌ | `50` | Records per page (Ontraport max = 50) |
+| `RETRY_MAX_ATTEMPTS` | ❌ | `5` | Max retries on 429 / 5xx errors |
+| `RETRY_BASE_DELAY_MS` | ❌ | `1000` | Base delay (ms) for exponential backoff |
+
+---
+
+## How It Works
+
+```
+Browser / curl
+     │
+     ▼
+ Express Route
+     │
+     ▼
+fetchAllRecords(objectId)
+     │  loop until empty page
+     ├─ GET /1/objects?objectID=X&range=50&start=0   ─┐
+     ├─ sleep(DELAY_MS)                                │ repeat
+     ├─ GET /1/objects?objectID=X&range=50&start=50  ─┘
+     │  …
+     ▼
+recordsToCsv(records)
+     │
+     ├─ saveCsvToFile() → /exports/export_obj0_2026-11-18T…csv
+     │
+     └─ res.send(csvContent)  → browser download
+```
+
+### Pagination
+- Ontraport's `/1/objects` endpoint returns at most **50 records per request**.
+- The client increments `start` by `PAGE_SIZE` on every iteration.
+- The loop exits when the response `data` is empty **or** when a batch is smaller than `PAGE_SIZE` (last page detection).
+
+### Rate Limiting
+- A configurable `EXPORT_DELAY_MS` (default **350 ms**) is inserted between every paginated request.
+- At 350 ms/request, the theoretical max is ~171 requests/minute — safely under Ontraport's rolling limit of **180 req/min**.
+
+### Retry with Exponential Back-off
+- **HTTP 429** (Too Many Requests) and **5xx** errors trigger automatic retries.
+- Delay doubles on each attempt: `1 s → 2 s → 4 s → 8 s → 16 s` (configurable via `RETRY_BASE_DELAY_MS`).
+- After `RETRY_MAX_ATTEMPTS` failures the error is surfaced as an HTTP 502.
+
+### Duplicate Export Guard
+- A `Set` tracks in-flight exports. A second request for the same `objectId` while one is running returns **HTTP 409 Conflict**.
+
+---
+
+## CSV Output Details
+
+- **Header row** is derived from the union of all keys across all records — no field is silently dropped.
+- **Nested objects** are flattened with dot-notation keys: `address.city`, `custom_fields.budget`.
+- **Arrays** are JSON-stringified into a single cell.
+- **UTF-8 BOM** is prepended so Excel on Windows opens the file without encoding issues.
+- **Backup file** is saved to `/exports/export_obj{id}_{timestamp}.csv` before the response is sent.
+
+---
+
+## Example Terminal Output
+
+```
+════════════════════════════════════════════════════════════
+  🚀  Ontraport CSV Exporter running on http://localhost:3000
+════════════════════════════════════════════════════════════
+
+▶  Export started for objectId=0
+
+────────────────────────────────────────────────────────────
+  Starting export › objectId=0
+  Page size: 50 | Delay: 350ms | Max retries: 5
+────────────────────────────────────────────────────────────
+  Page    1 | Fetched  50 records | Total so far: 50
+  Page    2 | Fetched  50 records | Total so far: 100
+  Page    3 | Fetched  50 records | Total so far: 150
+  Page    4 | Fetched  23 records | Total so far: 173
+  ✓ Last page detected (batch < PAGE_SIZE). Export complete.
+
+  ✅ Export done. Total records fetched: 173
+
+  💾 Backup saved → G:\HubXpert\NODE (BACKEND)\ontraport_integration\exports\export_obj0_2026-11-18T06-30-00.csv
+
+✅  Export complete | objectId=0 | 173 records | 2.8s elapsed
+```

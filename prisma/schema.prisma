@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobStatus {
+  QUEUED
+  PROCESSING
+  WRITING
+  RETRY_WAIT
+  SUCCEEDED
+  FAILED
+  UNCERTAIN
+}
+
+model MigrationRun {
+  id                  String            @id @default(uuid())
+  name                String            @unique
+  sourceAccountId     String
+  sourceAppId         String
+  portalId            String
+  contactProperty     String
+  contactField        String
+  dateField           String
+  activityMode        String            @default("notes")
+  activityApiVersion  String            @default("v3")
+  ingestionScope      String            @default("all")
+  upperId             BigInt
+  lastFetchedId       BigInt            @default(0)
+  readerDone          Boolean           @default(false)
+  paused              Boolean           @default(false)
+  haltReason          String?
+  activeMapGeneration String?
+  syncMapGeneration   String?
+  mapAfter            String?
+  readerOwner         String?
+  readerLeaseUntil    DateTime?         @db.Timestamptz(3)
+  mapOwner            String?
+  mapLeaseUntil       DateTime?         @db.Timestamptz(3)
+  heartbeatAt         DateTime?         @db.Timestamptz(3)
+  lastSuccessAt       DateTime?         @db.Timestamptz(3)
+  legacyImported      Int               @default(0)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+  jobs                ActivityJob[]
+  contacts            ContactLink[]
+  workers             MigrationWorker[]
+
+  @@unique([sourceAccountId, portalId])
+}
+
+model ActivityJob {
+  id                BigInt       @id @default(autoincrement())
+  runId             String
+  sourceLogId       BigInt
+  sourceContactId   String?
+  hubspotContactId  String?
+  hubspotActivityId String?
+  activityType      String       @default("notes")
+  payload           Json
+  status            JobStatus    @default(QUEUED)
+  attempts          Int          @default(0)
+  nextAttemptAt     DateTime     @default(now()) @db.Timestamptz(3)
+  leaseOwner        String?
+  leaseUntil        DateTime?    @db.Timestamptz(3)
+  writeStartedAt    DateTime?    @db.Timestamptz(3)
+  completedAt       DateTime?    @db.Timestamptz(3)
+  errorCode         String?
+  errorMessage      String?
+  httpStatus        Int?
+  correlationId     String?
+  createdAt         DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @db.Timestamptz(3)
+  run               MigrationRun @relation(fields: [runId], references: [id])
+  history           JobAttempt[]
+
+  @@unique([runId, sourceLogId])
+  @@index([runId, status, nextAttemptAt, id])
+  @@index([runId, leaseOwner])
+  @@index([runId, status, leaseUntil])
+  @@index([runId, errorCode, id])
+}
+
+model JobAttempt {
+  id            BigInt      @id @default(autoincrement())
+  jobId         BigInt
+  attempt       Int
+  outcome       String
+  traceId       String?
+  errorCode     String?
+  errorMessage  String?
+  httpStatus    Int?
+  correlationId String?
+  startedAt     DateTime    @default(now()) @db.Timestamptz(3)
+  finishedAt    DateTime?   @db.Timestamptz(3)
+  job           ActivityJob @relation(fields: [jobId], references: [id])
+
+  @@index([jobId, id])
+}
+
+model ContactLink {
+  id               BigInt       @id @default(autoincrement())
+  runId            String
+  generation       String
+  sourceContactId  String
+  hubspotContactId String
+  run              MigrationRun @relation(fields: [runId], references: [id])
+
+  @@unique([runId, generation, hubspotContactId])
+  @@index([runId, generation, sourceContactId])
+}
+
+// Shared by every importer process using this database. Tokens are reserved
+// transactionally; HTTP calls are never made while holding a database lock.
+model ApiBudget {
+  key          String   @id
+  nextAt       DateTime @default(now()) @db.Timestamptz(3)
+  blockedUntil DateTime @default(now()) @db.Timestamptz(3)
+  day          String   @default("")
+  calls        Int      @default(0)
+}
+
+model MigrationWorker {
+  id          String       @id
+  runId       String
+  role        String
+  heartbeatAt DateTime     @default(now()) @db.Timestamptz(3)
+  stoppedAt   DateTime?    @db.Timestamptz(3)
+  run         MigrationRun @relation(fields: [runId], references: [id])
+
+  @@index([runId, heartbeatAt])
+}

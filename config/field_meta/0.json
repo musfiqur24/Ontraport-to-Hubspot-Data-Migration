@@ -1,0 +1,3121 @@
+[
+  {
+    "field": "fn",
+    "alias": "Name",
+    "section": "Contact Information",
+    "type": "mergefield"
+  },
+  {
+    "field": "firstname",
+    "alias": "First Name",
+    "section": "Contact Information",
+    "type": "text"
+  },
+  {
+    "field": "lastname",
+    "alias": "Last Name",
+    "section": "Contact Information",
+    "type": "text"
+  },
+  {
+    "field": "f1834",
+    "alias": "Phone Number",
+    "section": "Contact Information",
+    "type": "phone"
+  },
+  {
+    "field": "sms_number",
+    "alias": "SMS Number",
+    "section": "Contact Information",
+    "type": "sms"
+  },
+  {
+    "field": "email",
+    "alias": "Email",
+    "section": "Contact Information",
+    "type": "email"
+  },
+  {
+    "field": "title",
+    "alias": "Title",
+    "section": "Contact Information",
+    "type": "text"
+  },
+  {
+    "field": "company",
+    "alias": "Company",
+    "section": "Contact Information",
+    "type": "parent",
+    "options": {
+      "model": "150"
+    }
+  },
+  {
+    "field": "unique_id",
+    "alias": "Unique ID",
+    "section": "Contact Information",
+    "type": "unique"
+  },
+  {
+    "field": "f5739",
+    "alias": "Prospect Segment (Active)",
+    "section": "Contact Information",
+    "type": "drop",
+    "options": {
+      "1472": "I'm employed at a firm, researching on behalf of my team",
+      "1473": "I'm employed at a firm and exploring starting my own practice",
+      "1474": "I own or co-own a practice or firm"
+    }
+  },
+  {
+    "field": "f5740",
+    "alias": "Background",
+    "section": "Contact Information",
+    "type": "drop",
+    "options": {
+      "1475": "Other finance or business role",
+      "1476": "CFO, FP&A, or finance leader",
+      "1477": "Accountant or CPA",
+      "1478": "Bookkeeper"
+    }
+  },
+  {
+    "field": "f5741",
+    "alias": "Firm Size",
+    "section": "Contact Information",
+    "type": "drop",
+    "options": {
+      "1479": "201+",
+      "1480": "51-200",
+      "1481": "11-50",
+      "1482": "2-10",
+      "1483": "Just me"
+    }
+  },
+  {
+    "field": "bulk_mail",
+    "alias": "Bulk Email Status",
+    "section": "Contact Information",
+    "type": "check"
+  },
+  {
+    "field": "bulk_sms",
+    "alias": "Bulk SMS Status",
+    "section": "Contact Information",
+    "type": "check"
+  },
+  {
+    "field": "f2541",
+    "alias": "Not a Prospect",
+    "section": "Contact Information",
+    "type": "check"
+  },
+  {
+    "field": "f6089",
+    "alias": "Active Track",
+    "section": "Contact Information",
+    "type": "drop",
+    "options": {
+      "1571": "Newsletter",
+      "1572": "Sales",
+      "1573": "Team (Parked)",
+      "1574": "Welcome",
+      "1575": "Event",
+      "1577": "Won"
+    }
+  },
+  {
+    "field": "f5552",
+    "alias": "Contact Lifecycle Status",
+    "section": "Contact Information",
+    "type": "drop",
+    "options": {
+      "1301": "Disqualified",
+      "1302": "Former Customer",
+      "1303": "Customer",
+      "1304": "Opportunity",
+      "1305": "SQL",
+      "1306": "MQL",
+      "1307": "Subscriber/Cold"
+    }
+  },
+  {
+    "field": "updateCampaign",
+    "alias": "Automations",
+    "section": "Automations And Tags",
+    "type": "subscription",
+    "options": {
+      "subModel": "140",
+      "form": "object_editor",
+      "allowCreate": "1",
+      "saveDraft": "false",
+      "object_type_id": "0",
+      "criteria": "[object Object]"
+    }
+  },
+  {
+    "field": "contact_cat",
+    "alias": "Contact Tags",
+    "section": "Automations And Tags",
+    "type": "subscription",
+    "options": {
+      "subModel": "14",
+      "form": "object_editor",
+      "IOMode": "2",
+      "object_type_id": "0",
+      "createDefaults": "[object Object]",
+      "allowCreate": "1"
+    }
+  },
+  {
+    "field": "date",
+    "alias": "Date Added",
+    "section": "System Information",
+    "type": "timestamp"
+  },
+  {
+    "field": "spent",
+    "alias": "Spent",
+    "section": "System Information",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "sum",
+      "rollup_relationship": "s46",
+      "rollup_related_field": "total",
+      "rollup_related_field_type": "price",
+      "rollup_related_field_object_type_id": "46",
+      "rollup_decimals": "2",
+      "rollup_conditions": "[object Object]",
+      "ISO4217Code": "USD",
+      "currencySymbol": "$",
+      "rightOrLeft": "left",
+      "displayISOCode": "false"
+    }
+  },
+  {
+    "field": "id",
+    "alias": "Contact ID",
+    "section": "System Information",
+    "type": "numeric"
+  },
+  {
+    "field": "ip_addy_display",
+    "alias": "IP Address",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "timezone",
+    "alias": "Timezone",
+    "section": "System Information",
+    "type": "timezone"
+  },
+  {
+    "field": "profile_image",
+    "alias": "Profile Image",
+    "section": "System Information",
+    "type": "image"
+  },
+  {
+    "field": "address",
+    "alias": "Address",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "address2",
+    "alias": "Address 2",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "city",
+    "alias": "City",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "state",
+    "alias": "State",
+    "section": "System Information",
+    "type": "state"
+  },
+  {
+    "field": "zip",
+    "alias": "Zip Code",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "country",
+    "alias": "Country",
+    "section": "System Information",
+    "type": "country"
+  },
+  {
+    "field": "fax",
+    "alias": "Fax",
+    "section": "System Information",
+    "type": "phone"
+  },
+  {
+    "field": "birthday",
+    "alias": "Birthday",
+    "section": "System Information",
+    "type": "fulldate"
+  },
+  {
+    "field": "office_phone",
+    "alias": "Office Phone",
+    "section": "System Information",
+    "type": "phone"
+  },
+  {
+    "field": "website",
+    "alias": "Website",
+    "section": "System Information",
+    "type": "url"
+  },
+  {
+    "field": "dlm",
+    "alias": "Date Modified",
+    "section": "System Information",
+    "type": "timestamp"
+  },
+  {
+    "field": "dla",
+    "alias": "Last Activity",
+    "section": "System Information",
+    "type": "timestamp"
+  },
+  {
+    "field": "last_note",
+    "alias": "Last Note",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "date_last_email_received",
+    "alias": "Last Email Received",
+    "section": "System Information",
+    "type": "timestamp"
+  },
+  {
+    "field": "date_last_email_sent",
+    "alias": "Last Email Sent",
+    "section": "System Information",
+    "type": "timestamp"
+  },
+  {
+    "field": "date_last_sms_received",
+    "alias": "Last SMS Received",
+    "section": "System Information",
+    "type": "timestamp"
+  },
+  {
+    "field": "date_last_sms_sent",
+    "alias": "Last SMS Sent",
+    "section": "System Information",
+    "type": "timestamp"
+  },
+  {
+    "field": "last_inbound_sms",
+    "alias": "Last Inbound SMS",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "date_last_call_logged",
+    "alias": "Last Call Logged",
+    "section": "System Information",
+    "type": "timestamp"
+  },
+  {
+    "field": "twitter_link",
+    "alias": "Twitter",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "linkedin_link",
+    "alias": "Linkedin",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "user_agent",
+    "alias": "User Agent",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "gcid",
+    "alias": "GA Client ID",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "fbp",
+    "alias": "Facebook fbp",
+    "section": "System Information",
+    "type": "text"
+  },
+  {
+    "field": "owner",
+    "alias": "Owner",
+    "section": "Lead Information",
+    "type": "parent",
+    "options": {
+      "model": "2"
+    }
+  },
+  {
+    "field": "f1762",
+    "alias": "Lead Stage",
+    "section": "Lead Information",
+    "type": "drop",
+    "options": {
+      "146": "Sales Call (Completed - Manual Follow Up)",
+      "147": "Sales Call (Scheduled)",
+      "199": "Sales Call (Completed - Manual Follow Up - Deposit)",
+      "313": "Sales Call (Completed - Automated Follow Up)",
+      "314": "Sales Call (Completed - Won)",
+      "316": "Not Qualified (Do Not Send Marketing)",
+      "317": "Sales Call (No Show - Manual Follow Up)",
+      "545": "Sales Call (No Show - Automated Follow Up)"
+    }
+  },
+  {
+    "field": "f4901",
+    "alias": "Lead Temperature",
+    "section": "Lead Information",
+    "type": "drop",
+    "options": {
+      "991": "Cold",
+      "992": "Warm",
+      "993": "Hot"
+    }
+  },
+  {
+    "field": "f4044",
+    "alias": "Quality of Lead",
+    "section": "Lead Information",
+    "type": "drop",
+    "options": {
+      "719": "1 (Lowest Quality)",
+      "720": "2",
+      "721": "3",
+      "722": "4",
+      "723": "5",
+      "724": "6",
+      "725": "7",
+      "726": "8",
+      "727": "9",
+      "728": "10 (Highest Quality)"
+    }
+  },
+  {
+    "field": "f2013",
+    "alias": "Main Objection",
+    "section": "Lead Information",
+    "type": "drop",
+    "options": {
+      "224": "Other",
+      "225": "Doesn't see value",
+      "226": "Does not have time",
+      "227": "Chose competitor",
+      "228": "Does not have funds",
+      "229": "Price too high",
+      "230": "No Response",
+      "704": "No trust in brand",
+      "1112": "Timing of cohort"
+    }
+  },
+  {
+    "field": "f4014",
+    "alias": "Main Objection (Other)",
+    "section": "Lead Information",
+    "type": "longtext"
+  },
+  {
+    "field": "f5621",
+    "alias": "Sales Team Special Instructions",
+    "section": "Lead Information",
+    "type": "text"
+  },
+  {
+    "field": "f2007",
+    "alias": "Funding Stage",
+    "section": "Lead Information",
+    "type": "drop",
+    "options": {
+      "215": "Decision (Declined)",
+      "216": "Decision (Approved)",
+      "217": "Application"
+    }
+  },
+  {
+    "field": "f1883",
+    "alias": "Deposit Received Date",
+    "section": "Lead Information",
+    "type": "fulldate"
+  },
+  {
+    "field": "f1880",
+    "alias": "Expected Close Date",
+    "section": "Lead Information",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4618",
+    "alias": "Appointment Setter Notes",
+    "section": "Lead Information",
+    "type": "longtext"
+  },
+  {
+    "field": "f5039",
+    "alias": "Owner Calendly Link (for Follow Up)",
+    "section": "Lead Information",
+    "type": "text"
+  },
+  {
+    "field": "grade",
+    "alias": "Score",
+    "section": "Lead Tracking",
+    "type": "numeric"
+  },
+  {
+    "field": "f4908",
+    "alias": "Last Communication by Owner",
+    "section": "Lead Tracking",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3588",
+    "alias": "Initial Sales Call Record",
+    "section": "Initial Sales Call",
+    "type": "parent",
+    "options": {
+      "model": "10052"
+    }
+  },
+  {
+    "field": "f4017",
+    "alias": "Sales Call Type",
+    "section": "Initial Sales Call",
+    "type": "text"
+  },
+  {
+    "field": "f4311",
+    "alias": "Total \"No Shows\"",
+    "section": "Initial Sales Call",
+    "type": "numeric"
+  },
+  {
+    "field": "f4312",
+    "alias": "Total \"No Shows\" that Rescheduled",
+    "section": "Initial Sales Call",
+    "type": "numeric"
+  },
+  {
+    "field": "f4517",
+    "alias": "Appointment Setter Results",
+    "section": "Initial Sales Call",
+    "type": "drop",
+    "options": {
+      "946": "Did not attempt call",
+      "947": "Number invalid and/or could not leave message",
+      "948": "Left message",
+      "949": "Talked to prospect & rescheduled call",
+      "950": "Talked to prospect & cancelled call",
+      "951": "Talked to prospect & confirmed call"
+    }
+  },
+  {
+    "field": "f3910",
+    "alias": "Lead Time Zone",
+    "section": "Initial Sales Call Control",
+    "type": "drop",
+    "options": {
+      "660": "Other",
+      "661": "Atlantic",
+      "662": "Pacific",
+      "663": "Mountain",
+      "664": "Central",
+      "665": "Eastern"
+    }
+  },
+  {
+    "field": "f3866",
+    "alias": "Sales Advisor",
+    "section": "Initial Sales Call Control",
+    "type": "text"
+  },
+  {
+    "field": "f3813",
+    "alias": "Meeting Location",
+    "section": "Initial Sales Call Control",
+    "type": "text"
+  },
+  {
+    "field": "f3801",
+    "alias": "Sales Call Date",
+    "section": "Initial Sales Call Control",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3803",
+    "alias": "Sales Call Time (Lead's Time Zone)",
+    "section": "Initial Sales Call Control",
+    "type": "text"
+  },
+  {
+    "field": "f3732",
+    "alias": "Sales Call Day Unique ID",
+    "section": "Initial Sales Call Control",
+    "type": "text"
+  },
+  {
+    "field": "f3734",
+    "alias": "Sales Call Time Unique ID",
+    "section": "Initial Sales Call Control",
+    "type": "text"
+  },
+  {
+    "field": "f1773",
+    "alias": "Initial Call Booked Date",
+    "section": "Initial Sales Call Control",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4012",
+    "alias": "Initial Sales Call Date",
+    "section": "Initial Sales Call Control",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3017",
+    "alias": "MAIN LEAD SOURCE TRACKING",
+    "section": "Marketing Tracking",
+    "type": "drop",
+    "options": {
+      "533": "Paid Ads (Meta Ads)",
+      "534": "Paid Ads (Google Ads)",
+      "535": "Referral (By Partner)",
+      "536": "Referral (By Member)",
+      "537": "Organic/Other",
+      "538": "Paid Ads (Linkedin Ads)",
+      "553": "Paid Ads (Bing Ads)",
+      "557": "Referral (By Contact)"
+    }
+  },
+  {
+    "field": "li_fat_id",
+    "alias": "LinkedIn Click ID",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "gsid",
+    "alias": "GA Session ID",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "gsn",
+    "alias": "GA Session Number",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "last_gclid",
+    "alias": "Last GCLID",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "last_gbraid",
+    "alias": "Last GBRAID",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "last_wbraid",
+    "alias": "Last WBRAID",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "last_google_click_captured_at",
+    "alias": "Last Google Click Captured At",
+    "section": "Marketing Tracking",
+    "type": "fulldate"
+  },
+  {
+    "field": "referral_page",
+    "alias": "Referring Page",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "f2810",
+    "alias": "Prospect Lead Source",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "f2395",
+    "alias": "Referred by Contact",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "0"
+    }
+  },
+  {
+    "field": "f2397",
+    "alias": "Referred by Company",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "150"
+    }
+  },
+  {
+    "field": "f2750",
+    "alias": "Partner Campaigns",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "10027"
+    }
+  },
+  {
+    "field": "n_campaign",
+    "alias": "First Campaign",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "75",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "n_lead_source",
+    "alias": "First Lead Source",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "76",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "n_medium",
+    "alias": "First Medium",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "77",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "n_content",
+    "alias": "First Content",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "78",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "n_term",
+    "alias": "First Term",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "79",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "l_campaign",
+    "alias": "Last Campaign",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "75",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "l_lead_source",
+    "alias": "Last Lead Source",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "76",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "l_medium",
+    "alias": "Last Medium",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "77",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "l_content",
+    "alias": "Last Content",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "78",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "l_term",
+    "alias": "Last Term",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "79",
+      "allowCreate": "1",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "freferrer",
+    "alias": "First Referrer",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "0",
+      "criteria": "[object Object]",
+      "modelLabel": "<op:merge field='firstname'>First Name</op:merge> <op:merge field='lastname'>Last Name</op:merge> (<op:merge field='email'>Email</op:merge>) (<op:merge field='program_id//name'>Partner Program//Name</op:merge>)"
+    }
+  },
+  {
+    "field": "lreferrer",
+    "alias": "Last Referrer",
+    "section": "Marketing Tracking",
+    "type": "parent",
+    "options": {
+      "model": "0",
+      "criteria": "[object Object]",
+      "modelLabel": "<op:merge field='firstname'>First Name</op:merge> <op:merge field='lastname'>Last Name</op:merge> (<op:merge field='email'>Email</op:merge>) (<op:merge field='program_id//name'>Partner Program//Name</op:merge>)"
+    }
+  },
+  {
+    "field": "gclid",
+    "alias": "GCLID",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "fbc",
+    "alias": "Facebook fbc",
+    "section": "Marketing Tracking",
+    "type": "text"
+  },
+  {
+    "field": "f6147",
+    "alias": "First Landing Page",
+    "section": "Advanced Tracking",
+    "type": "longtext"
+  },
+  {
+    "field": "f6148",
+    "alias": "Latest Landing Page",
+    "section": "Advanced Tracking",
+    "type": "longtext"
+  },
+  {
+    "field": "f6149",
+    "alias": "Conversion Page",
+    "section": "Advanced Tracking",
+    "type": "longtext"
+  },
+  {
+    "field": "f6150",
+    "alias": "Original Referrer",
+    "section": "Advanced Tracking",
+    "type": "text"
+  },
+  {
+    "field": "f6151",
+    "alias": "Latest Referrer",
+    "section": "Advanced Tracking",
+    "type": "text"
+  },
+  {
+    "field": "f6152",
+    "alias": "Acquisition Channel",
+    "section": "Advanced Tracking",
+    "type": "text"
+  },
+  {
+    "field": "f6153",
+    "alias": "Latest Acquisition Channel",
+    "section": "Advanced Tracking",
+    "type": "text"
+  },
+  {
+    "field": "f4034",
+    "alias": "Do you have experience as an accountant, CPA, bookkeeper, or tax professional?",
+    "section": "Member Qualification Questions",
+    "type": "drop",
+    "options": {
+      "707": "No",
+      "708": "Yes - as a tax professional",
+      "731": "Yes - as a bookkeeper",
+      "732": "Yes - as a CPA",
+      "733": "Yes - as an accountant"
+    }
+  },
+  {
+    "field": "f2985",
+    "alias": "The main reason I want to offer CFO Advisory services is...",
+    "section": "Member Qualification Questions",
+    "type": "drop",
+    "options": {
+      "515": "I already offer these services and I'm looking to improve my skills.",
+      "517": "Reduce reliance on bookkeeping work (or get out of altogether).",
+      "518": "Reduce reliance on tax work (or get out of altogether).",
+      "519": "Switch to a more interesting career (still within the financial industry).",
+      "520": "Have more of a work-life balance.",
+      "521": "Make more money.",
+      "523": "Be able to have a greater impact on my clients' success.",
+      "734": "Other"
+    }
+  },
+  {
+    "field": "f2984",
+    "alias": "How ready are you to start offering CFO Advisory services?",
+    "section": "Member Qualification Questions",
+    "type": "drop",
+    "options": {
+      "505": "Somewhat Ready - I'm not really sure what a CFO Advisory service entails, so I want to learn more.",
+      "506": "Pretty Ready - I've been thinking about this for a while, but, I do have some questions or hesitations.",
+      "507": "Very Ready - To hit my career or personal goals I know this is a logical next step."
+    }
+  },
+  {
+    "field": "f2978",
+    "alias": "What part of our program interested you the most?",
+    "section": "Member Qualification Questions",
+    "type": "longtext"
+  },
+  {
+    "field": "f2987",
+    "alias": "If our program turns out to be a great fit, are you currently in a position to make a financial investment in yourself (and your skills) to offer a high-value advisory service?",
+    "section": "Member Qualification Questions",
+    "type": "drop",
+    "options": {
+      "525": "I'd be interested in exploring payment options.",
+      "526": "No, any investment would be a challenge right now.",
+      "527": "Yes, absolutely."
+    }
+  },
+  {
+    "field": "f5175",
+    "alias": "What specific aspects of your own practice are you hoping The CFO Project can help you with?",
+    "section": "Member Qualification Questions",
+    "type": "longtext"
+  },
+  {
+    "field": "f6143",
+    "alias": "How often do your business clients ask you questions like “Can I afford to hire someone?” or “Where did all the money go?”",
+    "section": "Member Qualification Questions",
+    "type": "drop",
+    "options": {
+      "1597": "Rarely",
+      "1598": "Once in a while",
+      "1599": "Often",
+      "1600": "In almost every meeting"
+    }
+  },
+  {
+    "field": "f6144",
+    "alias": "What do you offer business clients beyond tax or bookkeeping today?",
+    "section": "Member Qualification Questions",
+    "type": "drop",
+    "options": {
+      "1601": "A paid advisory service",
+      "1602": "Some informal advice, unpaid",
+      "1603": "Nothing beyond tax or bookkeeping"
+    }
+  },
+  {
+    "field": "f6145",
+    "alias": "What would most hold you back from offering CFO Advisory this tax season?",
+    "section": "Member Qualification Questions",
+    "type": "drop",
+    "options": {
+      "1604": "Time: my plate is already full",
+      "1605": "Confidence: I don't see myself as an advisor yet",
+      "1606": "System: I don't have a repeatable process",
+      "1607": "Skill: I'm not sure I know enough yet"
+    }
+  },
+  {
+    "field": "f6146",
+    "alias": "Would you like a free custom Practice Blueprint?",
+    "section": "Member Qualification Questions",
+    "type": "drop",
+    "options": {
+      "1608": "Not right now",
+      "1609": "Yes, I'd like my Practice Blueprint"
+    }
+  },
+  {
+    "field": "f5573",
+    "alias": "Sprint Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5572",
+    "alias": "Sprint Day 1 Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5940",
+    "alias": "Sprint Day 2 Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5941",
+    "alias": "Sprint Day 3 Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5576",
+    "alias": "Sprint Scheduled Date (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5575",
+    "alias": "Sprint Scheduled Time (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5577",
+    "alias": "Sprint Scheduled Date Only",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5578",
+    "alias": "Sprint Scheduled Date and Time",
+    "section": "Live Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f5574",
+    "alias": "Sprint Requested CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1327": "No",
+      "1328": "Yes"
+    }
+  },
+  {
+    "field": "f4031",
+    "alias": "Open House Last Registered Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4030",
+    "alias": "Open House Question",
+    "section": "Live Lead Magnets",
+    "type": "longtext"
+  },
+  {
+    "field": "f5040",
+    "alias": "Open House Scheduled Date (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5041",
+    "alias": "Open House Scheduled Time (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5042",
+    "alias": "Open House Scheduled Date (Date Only)",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5043",
+    "alias": "Open House Date and Time",
+    "section": "Live Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f5939",
+    "alias": "eBook Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4037",
+    "alias": "Earnings Calculator Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6124",
+    "alias": "Imposter Syndrome Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6126",
+    "alias": "Imposter Syndrome Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6127",
+    "alias": "Imposter Syndrome CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1584": "No",
+      "1585": "Yes"
+    }
+  },
+  {
+    "field": "f6128",
+    "alias": "Imposter Syndrome Date Pretty",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6129",
+    "alias": "Imposter Syndrome Time Pretty",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6130",
+    "alias": "Everything Costs Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6131",
+    "alias": "Everything Costs Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6132",
+    "alias": "Everything Costs CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1586": "No",
+      "1587": "Yes"
+    }
+  },
+  {
+    "field": "f6133",
+    "alias": "Everything Costs Date Pretty",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6134",
+    "alias": "Everything Costs Time Pretty",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6135",
+    "alias": "AI Masterclass Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6136",
+    "alias": "AI Masterclass Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6137",
+    "alias": "AI Masterclass CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1592": "No",
+      "1593": "Yes"
+    }
+  },
+  {
+    "field": "f6138",
+    "alias": "AI Masterclass Date Pretty",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6139",
+    "alias": "AI Masterclass Time Pretty",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4936",
+    "alias": "Become a CFO Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4937",
+    "alias": "Become a CFO Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4938",
+    "alias": "Become a CFO Requested CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1011": "No",
+      "1012": "Yes"
+    }
+  },
+  {
+    "field": "f4939",
+    "alias": "Become a CFO Scheduled Date (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4940",
+    "alias": "Become a CFO Scheduled Time (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4941",
+    "alias": "Become a CFO Scheduled Date (Date Only)",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4942",
+    "alias": "Become a CFO Scheduled Date and Time",
+    "section": "Live Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f6103",
+    "alias": "Promotional MC Name",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6105",
+    "alias": "Promotional MC Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6104",
+    "alias": "Promotional MC Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6106",
+    "alias": "Promotional MC Request CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1578": "No",
+      "1579": "Yes"
+    }
+  },
+  {
+    "field": "f6107",
+    "alias": "Promotional MC Scheduled Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6108",
+    "alias": "Promotional MC Pretty Date",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6109",
+    "alias": "Promotional Pretty Time",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6110",
+    "alias": "Promotional MC Scheduled Date & Time",
+    "section": "Live Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f6111",
+    "alias": "Partner MC Name",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6112",
+    "alias": "Partner MC Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6113",
+    "alias": "Partner MC Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6114",
+    "alias": "Partner MC Requested CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1580": "No",
+      "1581": "Yes"
+    }
+  },
+  {
+    "field": "f6115",
+    "alias": "Partner MC Scheduled Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6116",
+    "alias": "Partner MC Pretty Date",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6117",
+    "alias": "Partner MC Pretty Time",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6118",
+    "alias": "Partner MC Scheduled Date and Time",
+    "section": "Live Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f5200",
+    "alias": "Featured Training Name",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5201",
+    "alias": "Featured Training Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5202",
+    "alias": "Featured Training Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5203",
+    "alias": "Featured Training Scheduled Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5204",
+    "alias": "Featured Training Scheduled Date Pretty",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5205",
+    "alias": "Featured Training Scheduled Time Pretty",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5206",
+    "alias": "Featured Training CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1041": "No",
+      "1042": "Yes"
+    }
+  },
+  {
+    "field": "f5243",
+    "alias": "Featured Training 2 Name",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5244",
+    "alias": "Featured Training 2 Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5245",
+    "alias": "Featured Training 2 Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5246",
+    "alias": "Featured Training 2 Scheduled Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5247",
+    "alias": "Featured Training 2 Scheduled Date (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5248",
+    "alias": "Featured Training 2 Scheduled Time (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5249",
+    "alias": "Featured Training 2 CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1092": "No",
+      "1093": "Yes"
+    }
+  },
+  {
+    "field": "f5250",
+    "alias": "Featured Training 3 Name",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5251",
+    "alias": "Featured Training 3 Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5252",
+    "alias": "Featured Training 3 Registration Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5253",
+    "alias": "Featured Training 3 Scheduled Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5254",
+    "alias": "Featured Training 3 Scheduled Date (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5255",
+    "alias": "Featured Training 3 Scheduled Time (Pretty)",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5256",
+    "alias": "Featured Training 3 CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1094": "No",
+      "1095": "Yes"
+    }
+  },
+  {
+    "field": "f6140",
+    "alias": "12 Days Registered Date",
+    "section": "Live Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6141",
+    "alias": "12 Days Join Link",
+    "section": "Live Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f6142",
+    "alias": "12 Days CPE?",
+    "section": "Live Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1595": "No",
+      "1596": "Yes"
+    }
+  },
+  {
+    "field": "f2534",
+    "alias": "SACS Masterclass Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f1869",
+    "alias": "SACS Masterclass Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f1874",
+    "alias": "SACS Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f1875",
+    "alias": "SACS Date & Time",
+    "section": "Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f2009",
+    "alias": "SACS Requested CPE",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3608",
+    "alias": "SACS Requested CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "646": "No",
+      "647": "Yes"
+    }
+  },
+  {
+    "field": "f3970",
+    "alias": "SACS Last Attended Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3047",
+    "alias": "MDF Masterclass Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3048",
+    "alias": "MDF Masterclass Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3049",
+    "alias": "MDF Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3050",
+    "alias": "MDF Date & Time",
+    "section": "Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f3051",
+    "alias": "MDF Requested CPE",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5218",
+    "alias": "MDF Requested CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1047": "No",
+      "1048": "Yes"
+    }
+  },
+  {
+    "field": "f3971",
+    "alias": "MDF First Attended Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3134",
+    "alias": "DYF Masterclass Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3135",
+    "alias": "DYF Masterclass Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3137",
+    "alias": "DYF Masterclass Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3138",
+    "alias": "DYF Masterclass Date & Time",
+    "section": "Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f3139",
+    "alias": "DYF Masterclass Requested CPE",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3972",
+    "alias": "DYF First Attended Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3196",
+    "alias": "BKTC Masterclass Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3197",
+    "alias": "BKTC Masterclass Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3198",
+    "alias": "BKTC Scheduled Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3199",
+    "alias": "BKTC Date & Time",
+    "section": "Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f3200",
+    "alias": "BKTC Requested CPE",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3609",
+    "alias": "BKTC Requested CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "648": "No",
+      "649": "Yes"
+    }
+  },
+  {
+    "field": "f3973",
+    "alias": "BKTC Last Attended Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4029",
+    "alias": "BKTC On-Demand or Live",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5207",
+    "alias": "BKTC Date Pretty",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5208",
+    "alias": "BKTC Time Pretty",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3202",
+    "alias": "CTC Masterclass Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3203",
+    "alias": "CTC Masterclass Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3201",
+    "alias": "CTC Scheduled Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3204",
+    "alias": "CTC Date & Time",
+    "section": "Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f5210",
+    "alias": "CTC Time Pretty",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5209",
+    "alias": "CTC Date Pretty",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3205",
+    "alias": "CTC Requested CPE",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3607",
+    "alias": "CTC Requested CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "644": "No",
+      "645": "Yes"
+    }
+  },
+  {
+    "field": "f3974",
+    "alias": "CTC Last Attended Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3227",
+    "alias": "SHC Masterclass Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3228",
+    "alias": "SHC Masterclass Registration Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3229",
+    "alias": "SHC Scheduled Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4068",
+    "alias": "SHC Live Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3230",
+    "alias": "SHC Date & Time",
+    "section": "Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f3231",
+    "alias": "SHC Requested CPE",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3610",
+    "alias": "SHC Requested CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "650": "No",
+      "651": "Yes"
+    }
+  },
+  {
+    "field": "f3975",
+    "alias": "SHC Last Attended Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4049",
+    "alias": "The 192K Training CPE",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "729": "No",
+      "730": "Yes"
+    }
+  },
+  {
+    "field": "f4050",
+    "alias": "The 192K Training Live Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4051",
+    "alias": "The 192K Training Live Attended",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4761",
+    "alias": "The 192K Training Google Ad Test",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f4898",
+    "alias": "FAtE Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4899",
+    "alias": "FAtE Requested CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "989": "No",
+      "990": "Yes"
+    }
+  },
+  {
+    "field": "f4900",
+    "alias": "FAtE Join Link URL",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4920",
+    "alias": "Free Live Demo Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4924",
+    "alias": "Live Free Demo Day",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4926",
+    "alias": "Live Free Demo Scheduled Date (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4927",
+    "alias": "Live Free Demo Scheduled Time (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4928",
+    "alias": "Live Free Demo Date and Time",
+    "section": "Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f4930",
+    "alias": "Live Free Demo Date (Only)",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5034",
+    "alias": "SNH Open House Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5035",
+    "alias": "SNH Open House Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f2535",
+    "alias": "TOCP Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f2710",
+    "alias": "Subscribed to Weekly Advice Emails",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3005",
+    "alias": "Double Your Firm's Revenue Whitepaper",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3163",
+    "alias": "Date Subscribed to The CFO Project Newsletter",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3164",
+    "alias": "Current Newsletter Status",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f3295",
+    "alias": "Agree to Accountants Trap Bundle Optin A (June 2024)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f3296",
+    "alias": "Agree to Accountants Trap Bundle Optin B (June 2024)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f3485",
+    "alias": "Opted In to Accountants Bundle (June 2024) Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3486",
+    "alias": "Total Contacts Referred (Accountants Bundle June 2024)",
+    "section": "Lead Magnets",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r59",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "f3417",
+    "alias": "Total Contacts Referred",
+    "section": "Lead Magnets",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r59",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "f3977",
+    "alias": "The Business of Advisory Opt-In Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f3993",
+    "alias": "The Business of Advisory Requested CPE",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "702": "No",
+      "703": "Yes"
+    }
+  },
+  {
+    "field": "f4033",
+    "alias": "The $192,000 Training Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4045",
+    "alias": "Opted into Bookkeeper's Giveaway (October 2024)",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4046",
+    "alias": "Agree to Bookkeepers Giveaway Optin A (October 2024)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f4047",
+    "alias": "Agree to Bookkeepers Giveaway Optin B (October 2024)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f4048",
+    "alias": "Total Contacts Referred Bookkeepers Giveaway (October 2024)",
+    "section": "Lead Magnets",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r59",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "f4198",
+    "alias": "Advisory Services in Your Accounting Business Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4199",
+    "alias": "Advisory Services in Your Accounting Business Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4200",
+    "alias": "Advisory Services in Your Accounting Business CPE",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "890": "No",
+      "891": "Yes"
+    }
+  },
+  {
+    "field": "f4273",
+    "alias": "Advisory Services in 2025 Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4274",
+    "alias": "Advisory Services in 2025 Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4276",
+    "alias": "Advisory Services in 2025 CPE",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "932": "No",
+      "933": "Yes"
+    }
+  },
+  {
+    "field": "f4384",
+    "alias": "Gift of Growth Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4702",
+    "alias": "Use Advisory Services to Retire URL",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4703",
+    "alias": "Use Advisory Services to Retire Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4736",
+    "alias": "Earn More in 2025 by Adding CFO Services Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4737",
+    "alias": "Earn More in 2025 by Adding CFO Services CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "959": "No",
+      "960": "Yes"
+    }
+  },
+  {
+    "field": "f4738",
+    "alias": "Earn More in 2025 by Adding CFO Services URL",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4706",
+    "alias": "Membership Drive Jan 2025 Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4708",
+    "alias": "Membership Drive Jan 2025 CPE",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "956": "No",
+      "957": "Yes"
+    }
+  },
+  {
+    "field": "f4734",
+    "alias": "Membership Drive Jan 2025 Total Registrations",
+    "section": "Lead Magnets",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r59",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "f4735",
+    "alias": "Membership Drive Jan 2025 Trigger New Registration",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f4788",
+    "alias": "Boost Efficiency in your Firm Registration",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4789",
+    "alias": "Boost Efficiency in your Firm Join Link",
+    "section": "Lead Magnets",
+    "type": "url"
+  },
+  {
+    "field": "f4791",
+    "alias": "Make Real Money as a CAS Registration",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4793",
+    "alias": "Make Real Money as a CAS Join Link URL",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4855",
+    "alias": "Master QBO Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4856",
+    "alias": "Master QBO Join Link URL",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4857",
+    "alias": "Scalable and Sellable Firm Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4858",
+    "alias": "Scalable and Sellable Firm Join Link URL",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4859",
+    "alias": "Scalable and Sellable Firm CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "987": "No",
+      "988": "Yes"
+    }
+  },
+  {
+    "field": "f4910",
+    "alias": "BKers Switching to Xero Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4911",
+    "alias": "BKers Switching to Xero URL",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5068",
+    "alias": "Become a CFO Price Reveal?",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5031",
+    "alias": "Earn $5K in Monthly Revenue Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5032",
+    "alias": "Earn $5K in Monthly Revenue Issue CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1015": "No",
+      "1016": "Yes"
+    }
+  },
+  {
+    "field": "f5033",
+    "alias": "Earn $5K in Monthly Revenue URL",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4310",
+    "alias": "20XX Last Tax Season Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5102",
+    "alias": "20XX Last Tax Season Scheduled Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5103",
+    "alias": "20XX Last Tax Season Scheduled Time (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5104",
+    "alias": "20XX Last Tax Season Scheduled Date (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5105",
+    "alias": "20XX Last Tax Season Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5106",
+    "alias": "20XX Last Tax Season Requested CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1022": "No",
+      "1023": "Yes"
+    }
+  },
+  {
+    "field": "f5192",
+    "alias": "SHC Scheduled Time (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5193",
+    "alias": "SHC Scheduled Date (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5436",
+    "alias": "10X Your BKing Practice Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5437",
+    "alias": "10X Your BKing Practice Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5699",
+    "alias": "Featured Training Join Confirm (Demio)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f5702",
+    "alias": "Featured Training Unique ID",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f4035",
+    "alias": "Why Choose The CFO Project Date Visited",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4036",
+    "alias": "What is a CFO Advisor Date Visited",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4038",
+    "alias": "Advice Articles Date Visited",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4039",
+    "alias": "Podcasts Date Visited",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4040",
+    "alias": "Membership Page Date Visited",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4041",
+    "alias": "Testimonials Date Visited",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4042",
+    "alias": "About Us Date Visited",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4066",
+    "alias": "Partner Event Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4602",
+    "alias": "Bookkeeper's Upsell Calculator Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4603",
+    "alias": "Qualification Score Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5070",
+    "alias": "Agree to 10X BB Privacy and TOS (October 2025)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f5071",
+    "alias": "Agree to 10X BB Share Email (October 2025)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f5073",
+    "alias": "10X BB Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5074",
+    "alias": "10X BB Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5076",
+    "alias": "10X BB Contacts Referred",
+    "section": "Lead Magnets",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r59",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "f4063",
+    "alias": "Make 20XX Best Sales Year Registered",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f4064",
+    "alias": "Make 20XX Best Sales Year Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5115",
+    "alias": "Make 20XX Best Sales Year Scheduled Date (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5116",
+    "alias": "Make 20XX Best Sales Year Scheduled Time (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5117",
+    "alias": "Make 20XX Best Sales Year Scheduled Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5127",
+    "alias": "3 Clients in 90 Days Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5128",
+    "alias": "3 Clients in 90 Days Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5213",
+    "alias": "Profit Machine Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5214",
+    "alias": "Profit Machine Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5215",
+    "alias": "Agree to Profit Machine Live! TOS and PP (January 2026)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f5216",
+    "alias": "Agree to Profit Machine Live! Email Sharing (January 2026)",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f5217",
+    "alias": "Profit Machine Contacts Referred",
+    "section": "Lead Magnets",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r59",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "f5219",
+    "alias": "Jan 2026 Membership Drive Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5220",
+    "alias": "Jan 2026 Membership Drive CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1050": "No",
+      "1051": "Yes"
+    }
+  },
+  {
+    "field": "f5221",
+    "alias": "Jan 2026 Membership Drive Referral Registrations",
+    "section": "Lead Magnets",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r59",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "f5222",
+    "alias": "Jan 2026 Membership Drive Trigger New Registration",
+    "section": "Lead Magnets",
+    "type": "check"
+  },
+  {
+    "field": "f5556",
+    "alias": "Advisory Blueprint Join Link",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5554",
+    "alias": "Advisory Blueprint Registration Date",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5557",
+    "alias": "Advisory Blueprint Requested CPE?",
+    "section": "Lead Magnets",
+    "type": "drop",
+    "options": {
+      "1317": "No",
+      "1318": "Yes"
+    }
+  },
+  {
+    "field": "f5558",
+    "alias": "Advisory Blueprint Scheduled Time (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5559",
+    "alias": "Advisory Blueprint Scheduled Date (Pretty)",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5560",
+    "alias": "Advisory Blueprint Scheduled Date (Only)",
+    "section": "Lead Magnets",
+    "type": "fulldate"
+  },
+  {
+    "field": "f5561",
+    "alias": "Advisory Blueprint Scheduled Date & Time",
+    "section": "Lead Magnets",
+    "type": "timestamp"
+  },
+  {
+    "field": "f5565",
+    "alias": "Advisory Blueprint Day 1",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5566",
+    "alias": "Advisory Blueprint Day 2",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5567",
+    "alias": "Advisory Blueprint Day 3",
+    "section": "Lead Magnets",
+    "type": "text"
+  },
+  {
+    "field": "f5402",
+    "alias": "CFO Advisory Launch Program Fee",
+    "section": "Cfo Advisory Launch Agreement",
+    "type": "price"
+  },
+  {
+    "field": "f5403",
+    "alias": "CFO Advisory Launch Payment Plan Upfront Amount",
+    "section": "Cfo Advisory Launch Agreement",
+    "type": "price"
+  },
+  {
+    "field": "f5404",
+    "alias": "CFO Advisory Launch Payment Plan Total Number of Recurring Payments",
+    "section": "Cfo Advisory Launch Agreement",
+    "type": "numeric",
+    "options": {
+      "precision": "0"
+    }
+  },
+  {
+    "field": "f5406",
+    "alias": "CFO Advisory Launch Payment Plan Amount Per Recurring Payment",
+    "section": "Cfo Advisory Launch Agreement",
+    "type": "price"
+  },
+  {
+    "field": "f2760",
+    "alias": "The CFO Hub Monthly Membership Fee",
+    "section": "The Cfo Hub Agreement",
+    "type": "price"
+  },
+  {
+    "field": "f6090",
+    "alias": "SMB Contract Value",
+    "section": "Smb Contract Value",
+    "type": "price"
+  },
+  {
+    "field": "mriInvoiceNum",
+    "alias": "Last Invoice #",
+    "section": "Invoice Info",
+    "type": "numeric"
+  },
+  {
+    "field": "mrcUnpaid",
+    "alias": "Total Amount of Unpaid Transactions",
+    "section": "Invoice Info",
+    "type": "price",
+    "options": {
+      "ISO4217Code": "USD",
+      "currencySymbol": "$",
+      "rightOrLeft": "left",
+      "displayISOCode": "false"
+    }
+  },
+  {
+    "field": "mriInvoiceTotal",
+    "alias": "Last Total Invoice Amount",
+    "section": "Invoice Info",
+    "type": "price",
+    "options": {
+      "ISO4217Code": "USD",
+      "currencySymbol": "$",
+      "rightOrLeft": "left",
+      "displayISOCode": "false"
+    }
+  },
+  {
+    "field": "mrcAmount",
+    "alias": "Last Charge Amount",
+    "section": "Invoice Info",
+    "type": "price",
+    "options": {
+      "ISO4217Code": "USD",
+      "currencySymbol": "$",
+      "rightOrLeft": "left",
+      "displayISOCode": "false"
+    }
+  },
+  {
+    "field": "f2863",
+    "alias": "Salesperson Lead Source",
+    "section": "Partner Data",
+    "type": "text"
+  },
+  {
+    "field": "aff_paypal",
+    "alias": "Paypal Address",
+    "section": "Partner Data",
+    "type": "text"
+  },
+  {
+    "field": "aff_sales",
+    "alias": "Number of Sales",
+    "section": "Partner Data",
+    "type": "numeric"
+  },
+  {
+    "field": "aff_amount",
+    "alias": "Total Sales",
+    "section": "Partner Data",
+    "type": "price",
+    "options": {
+      "rollup_type": "sum",
+      "rollup_relationship": "r1",
+      "rollup_related_field": "total",
+      "rollup_related_field_type": "price",
+      "rollup_related_field_object_type_id": "38",
+      "rollup_decimals": "2",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "refund",
+    "alias": "Number of Refunds",
+    "section": "Partner Data",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r114",
+      "rollup_related_field": "total",
+      "rollup_related_field_type": "numeric",
+      "rollup_related_field_object_type_id": "38",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "program_id",
+    "alias": "Partner Program",
+    "section": "Partner Data",
+    "type": "parent",
+    "options": {
+      "model": "35",
+      "allowDeselect": "1"
+    }
+  },
+  {
+    "field": "f1886",
+    "alias": "New Partner Date",
+    "section": "Partner Data",
+    "type": "fulldate"
+  },
+  {
+    "field": "f1887",
+    "alias": "Next Event Date",
+    "section": "Partner Data",
+    "type": "fulldate"
+  },
+  {
+    "field": "f1893",
+    "alias": "Next Event Description",
+    "section": "Partner Data",
+    "type": "text"
+  },
+  {
+    "field": "f2000",
+    "alias": "Partner Lead Stage",
+    "section": "Partner Data",
+    "type": "drop",
+    "options": {
+      "204": "Partner Event Complete",
+      "205": "Partner Event Deal Made",
+      "206": "Meeting Set",
+      "207": "Lead In"
+    }
+  },
+  {
+    "field": "lead",
+    "alias": "Leads",
+    "section": "Partner Data",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "count",
+      "rollup_relationship": "r116",
+      "rollup_decimals": "0",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "visit",
+    "alias": "Visits",
+    "section": "Partner Data",
+    "type": "numeric"
+  },
+  {
+    "field": "owed",
+    "alias": "Owed",
+    "section": "Partner Data",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "sum",
+      "rollup_relationship": "r114",
+      "rollup_related_field": "commission",
+      "rollup_related_field_type": "price",
+      "rollup_related_field_object_type_id": "38",
+      "rollup_decimals": "2",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "commish",
+    "alias": "Total Commission Paid",
+    "section": "Partner Data",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "sum",
+      "rollup_relationship": "r114",
+      "rollup_related_field": "commission",
+      "rollup_related_field_type": "price",
+      "rollup_related_field_object_type_id": "38",
+      "rollup_decimals": "2",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "refundtotal",
+    "alias": "Total Refunds",
+    "section": "Partner Data",
+    "type": "rollup",
+    "options": {
+      "rollup_type": "sum",
+      "rollup_relationship": "r114",
+      "rollup_related_field": "commission",
+      "rollup_related_field_type": "price",
+      "rollup_related_field_object_type_id": "38",
+      "rollup_decimals": "2",
+      "rollup_conditions": "[object Object]"
+    }
+  },
+  {
+    "field": "f1771",
+    "alias": "TCP Member Status",
+    "section": "membership info",
+    "type": "drop",
+    "options": {
+      "159": "Not Active",
+      "160": "Temporarily On Hold",
+      "161": "Active",
+      "208": "Staff"
+    }
+  },
+  {
+    "field": "page_155_url",
+    "alias": "Member Agreement URL",
+    "section": "membership info",
+    "type": "url",
+    "options": {
+      "source": "[object Object]"
+    }
+  },
+  {
+    "field": "f1769",
+    "alias": "TCP Member Start Date",
+    "section": "membership info",
+    "type": "fulldate"
+  },
+  {
+    "field": "f1770",
+    "alias": "TCP Member End Date",
+    "section": "membership info",
+    "type": "fulldate"
+  },
+  {
+    "field": "f1857",
+    "alias": "TCP Member Agreement Version",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f4067",
+    "alias": "TCP Member Agreement Version ID",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f1853",
+    "alias": "TCP Signed Member Agreement",
+    "section": "membership info",
+    "type": "fulldate"
+  },
+  {
+    "field": "f2486",
+    "alias": "CFO Hub Public ID",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f2487",
+    "alias": "CFO Hub User ID",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f5364",
+    "alias": "Community Member ID",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f5704",
+    "alias": "Number of Paid Seats",
+    "section": "membership info",
+    "type": "numeric",
+    "options": {
+      "precision": "0"
+    }
+  },
+  {
+    "field": "f5734",
+    "alias": "Hub Access",
+    "section": "membership info",
+    "type": "drop",
+    "options": {
+      "1470": "SMB",
+      "1471": "Full",
+      "1576": "DIY"
+    }
+  },
+  {
+    "field": "f1828",
+    "alias": "Mailing Address",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f1829",
+    "alias": "Mailing Address 2",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f1830",
+    "alias": "Mailing City",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f1831",
+    "alias": "Mailing State",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f1832",
+    "alias": "Mailing Zip",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f1833",
+    "alias": "Mailing Country",
+    "section": "membership info",
+    "type": "country"
+  },
+  {
+    "field": "f1994",
+    "alias": "Birthdate (Month and Day)",
+    "section": "membership info",
+    "type": "fulldate"
+  },
+  {
+    "field": "f2929",
+    "alias": "Earned CFO Certification",
+    "section": "membership info",
+    "type": "check"
+  },
+  {
+    "field": "f2923",
+    "alias": "CFO Certification Issue Month",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f2924",
+    "alias": "CFO Certification Issue Year",
+    "section": "membership info",
+    "type": "text"
+  },
+  {
+    "field": "f2120",
+    "alias": "Initial Membership Paid Through Date",
+    "section": "membership info",
+    "type": "fulldate"
+  },
+  {
+    "field": "f2758",
+    "alias": "Payment Status",
+    "section": "membership info",
+    "type": "drop",
+    "options": {
+      "390": "Month-to-Month Membership",
+      "391": "Initial 12-Month Membership",
+      "805": "Volunteer Membership",
+      "806": "Lifetime Membership",
+      "1430": "6-Month SMB Membership (Non-Payor)",
+      "1434": "6-Month SMB Membership (Primary)"
+    }
+  },
+  {
+    "field": "f2895",
+    "alias": "The CFO Directory Record",
+    "section": "membership info",
+    "type": "parent",
+    "options": {
+      "model": "10036"
+    }
+  },
+  {
+    "field": "f1860",
+    "alias": "Sent Welcome Gift",
+    "section": "membership info",
+    "type": "fulldate"
+  },
+  {
+    "field": "f1861",
+    "alias": "Sent Welcome Note",
+    "section": "membership info",
+    "type": "fulldate"
+  },
+  {
+    "field": "f6122",
+    "alias": "CFO Client Center Portal Access",
+    "section": "CFO Client Center Portal",
+    "type": "check"
+  },
+  {
+    "field": "f6119",
+    "alias": "CFO Client Center Portal User Limit",
+    "section": "CFO Client Center Portal",
+    "type": "numeric",
+    "options": {
+      "precision": "0"
+    }
+  },
+  {
+    "field": "f5726",
+    "alias": "What is the primary reason you decided to leave The CFO Project?",
+    "section": "Exit Survey",
+    "type": "longtext"
+  },
+  {
+    "field": "f5727",
+    "alias": "How would you rate your overall experience with The CFO Project?",
+    "section": "Exit Survey",
+    "type": "drop",
+    "options": {
+      "1451": "1",
+      "1452": "2",
+      "1453": "3",
+      "1454": "4",
+      "1455": "5",
+      "1456": "6",
+      "1457": "7",
+      "1458": "8",
+      "1459": "9",
+      "1460": "10"
+    }
+  },
+  {
+    "field": "f5728",
+    "alias": "What did you like most about being a member?",
+    "section": "Exit Survey",
+    "type": "longtext"
+  },
+  {
+    "field": "f5729",
+    "alias": "What could we have done differently to improve your experience?",
+    "section": "Exit Survey",
+    "type": "longtext"
+  },
+  {
+    "field": "f5730",
+    "alias": "Which features or resources were most valuable during your membership?",
+    "section": "Exit Survey",
+    "type": "list",
+    "options": {
+      "1461": "Other",
+      "1462": "Workshops & Trainings",
+      "1463": "Networking Opportunities",
+      "1464": "Expert Q&A Sessions",
+      "1465": "Resource Library",
+      "1466": "Online Community Forums",
+      "1467": "Exclusive Member Events"
+    }
+  },
+  {
+    "field": "f5731",
+    "alias": "What benefits, resources, features, or other factors would you remain a member for?",
+    "section": "Exit Survey",
+    "type": "longtext"
+  },
+  {
+    "field": "f5732",
+    "alias": "Would you consider rejoining in the future?",
+    "section": "Exit Survey",
+    "type": "drop",
+    "options": {
+      "1468": "No",
+      "1469": "Yes"
+    }
+  },
+  {
+    "field": "f5733",
+    "alias": "Is there anything else you’d like to share with us?",
+    "section": "Exit Survey",
+    "type": "longtext"
+  },
+  {
+    "field": "page_174_url",
+    "alias": "Member Record URL",
+    "section": "Member Record",
+    "type": "url",
+    "options": {
+      "source": "[object Object]"
+    }
+  },
+  {
+    "field": "page_177_url",
+    "alias": "CPE Library URL",
+    "section": "CPE Library",
+    "type": "url",
+    "options": {
+      "source": "[object Object]"
+    }
+  }
+]

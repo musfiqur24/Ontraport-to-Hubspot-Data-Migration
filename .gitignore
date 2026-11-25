@@ -1,0 +1,8 @@
+# .gitignore – Ontraport CSV Exporter
+node_modules/
+.env
+exports/*.csv
+data/
+logs/
+.tools/
+reports/

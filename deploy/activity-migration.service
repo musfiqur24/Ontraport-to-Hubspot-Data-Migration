@@ -1,0 +1,25 @@
+[Unit]
+Description=Ontraport to HubSpot activity migration
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ontraport
+WorkingDirectory=/opt/ontraport-integration
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/ontraport-integration/.env
+ExecStart=/usr/bin/node scripts/migrate_activities.js start
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=90
+KillSignal=SIGTERM
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/ontraport-integration/logs /opt/ontraport-integration/reports
+
+[Install]
+WantedBy=multi-user.target
