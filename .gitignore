@@ -24,6 +24,7 @@ data/*
 !data/.gitkeep
 reports/*
 !reports/.gitkeep
+*.dump
 
 # Certificates & Secrets
 *.pem

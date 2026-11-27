@@ -58,6 +58,12 @@ function args(argv) {
 const json = value => JSON.stringify(value, (_, item) => typeof item === 'bigint' ? item.toString() : item, 2);
 const print = value => process.stdout.write(`${json(value)}\n`);
 
+const dashboard = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Activity migration progress</title><style>body{font:15px system-ui;margin:2rem;max-width:900px;color:#182230}h1{margin-bottom:.25rem}.muted{color:#667085}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}.card{border:1px solid #d0d5dd;border-radius:10px;padding:14px}.value{font-size:1.6rem;font-weight:700}button,input{font:inherit;padding:8px 12px;margin-right:8px}button{cursor:pointer}pre{background:#f2f4f7;padding:14px;border-radius:8px;overflow:auto}.paused{color:#b42318}.running{color:#067647}</style></head>
+<body><h1>Activity migration</h1><div class="muted">Refreshes every 5 seconds</div><div id="state">Loading…</div><div class="grid" id="cards"></div>
+<p><input id="token" type="password" placeholder="Control token"><button onclick="control('pause')">Pause</button><button onclick="control('resume')">Resume</button></p><div id="message"></div><pre id="details"></pre>
+<script>const fmt=n=>Number(n||0).toLocaleString();async function load(){try{const r=await fetch('/progress');const d=await r.json();state.innerHTML='<h2 class="'+(d.paused?'paused':'running')+'">'+(d.paused?'Paused':'Running')+'</h2>';const c=d.counts||{};cards.innerHTML=[['Cursor',d.cursorPercent+'%'],['Queued',fmt(c.QUEUED)],['Processing',fmt((c.PROCESSING||0)+(c.WRITING||0))],['Succeeded',fmt(c.SUCCEEDED)],['Failed',fmt(c.FAILED)],['Uncertain',fmt(c.UNCERTAIN)]].map(x=>'<div class="card"><div class="muted">'+x[0]+'</div><div class="value">'+x[1]+'</div></div>').join('');details.textContent=JSON.stringify(d,null,2)}catch(e){message.textContent=e.message}}async function control(action){const token=document.getElementById('token').value;const r=await fetch('/control/'+action,{method:'POST',headers:{Authorization:'Bearer '+token}});const d=await r.json();message.textContent=d.message||d.error||'';load()}load();setInterval(load,5000)</script></body></html>`;
+
 async function summary(db, run) {
   const counts = await db.activityJob.groupBy({ by: ['status'], where: { runId: run.id }, _count: { _all: true } });
   const errors = await db.activityJob.groupBy({ by: ['errorCode'], where: { runId: run.id, status: { in: ['FAILED', 'UNCERTAIN'] } },
@@ -212,13 +218,35 @@ async function main(argv = process.argv.slice(2)) {
     // Cloud Run requires its assigned PORT on all interfaces; local runs stay private.
     if (command === 'start') {
       health = http.createServer(async (request, response) => {
-        if (request.url !== '/health') { response.writeHead(404); response.end(); return; }
         try {
+          const url = new URL(request.url, 'http://localhost');
           const [worker, current] = await Promise.all([db.migrationWorker.findUnique({ where: { id: owner } }), store.run()]);
           const live = worker && !worker.stoppedAt && Date.now() - worker.heartbeatAt.getTime() < 90000;
-          response.writeHead(live ? 200 : 503, { 'Content-Type': 'application/json' });
-          response.end(json({ live, paused: current.paused, readerDone: current.readerDone, lastFetchedId: current.lastFetchedId,
-            lastSuccessAt: current.lastSuccessAt, heartbeatAt: worker?.heartbeatAt }));
+          if (request.method === 'GET' && url.pathname === '/') {
+            response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); response.end(dashboard); return;
+          }
+          if (request.method === 'GET' && url.pathname === '/health') {
+            response.writeHead(live ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            response.end(json({ live, paused: current.paused, readerDone: current.readerDone, lastFetchedId: current.lastFetchedId,
+              lastSuccessAt: current.lastSuccessAt, heartbeatAt: worker?.heartbeatAt })); return;
+          }
+          if (request.method === 'GET' && url.pathname === '/progress') {
+            const counts = await db.activityJob.groupBy({ by: ['status'], where: { runId: current.id }, _count: { _all: true } });
+            const countMap = Object.fromEntries(counts.map(row => [row.status, row._count._all]));
+            const cursorPercent = current.upperId > 0n ? Number(current.lastFetchedId * 10000n / current.upperId) / 100 : 0;
+            response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            response.end(json({ live, paused: current.paused, haltReason: current.haltReason, ingestionScope: current.ingestionScope,
+              cursorPercent, lastFetchedId: current.lastFetchedId, upperId: current.upperId, readerDone: current.readerDone,
+              counts: countMap, lastSuccessAt: current.lastSuccessAt, heartbeatAt: worker?.heartbeatAt })); return;
+          }
+          const action = request.method === 'POST' && url.pathname.match(/^\/control\/(pause|resume)$/)?.[1];
+          if (action) {
+            if (!o.controlToken) { response.writeHead(503, { 'Content-Type': 'application/json' }); response.end(json({ error: 'Control is disabled; set MIGRATION_CONTROL_TOKEN' })); return; }
+            if (request.headers.authorization !== `Bearer ${o.controlToken}`) { response.writeHead(401, { 'Content-Type': 'application/json' }); response.end(json({ error: 'Invalid control token' })); return; }
+            await db.migrationRun.update({ where: { id: current.id }, data: { paused: action === 'pause', haltReason: action === 'pause' ? 'Operator paused migration from dashboard' : null } });
+            response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(json({ message: `Migration ${action === 'pause' ? 'paused' : 'resumed'}` })); return;
+          }
+          response.writeHead(404, { 'Content-Type': 'application/json' }); response.end(json({ error: 'Not found' }));
         } catch { response.writeHead(503); response.end('{"live":false}'); }
       });
       await new Promise((resolve, reject) => { health.once('error', reject); health.listen(o.listenPort, o.healthHost, resolve); });

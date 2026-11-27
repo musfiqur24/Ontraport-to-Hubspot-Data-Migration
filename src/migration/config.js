@@ -14,6 +14,7 @@ function config(env = process.env) {
   const activityApiVersion = env.HUBSPOT_ACTIVITY_API_VERSION || '2026-09';
   if (!['auto', 'notes'].includes(activityMode)) throw new Error('Invalid MIGRATION_ACTIVITY_MODE');
   if (!['v3', '2026-09'].includes(activityApiVersion)) throw new Error('Invalid HUBSPOT_ACTIVITY_API_VERSION');
+  const hostedWeb = Boolean(env.K_SERVICE || env.RENDER === 'true');
   return {
     name: env.MIGRATION_NAME || 'contact-logs', activityMode, activityApiVersion,
     appId: env.ONTRAPORT_APP_ID, apiKey: env.ONTRAPORT_API_KEY,
@@ -33,8 +34,9 @@ function config(env = process.env) {
     leaseMs: number(env, 'MIGRATION_LEASE_SECONDS', 300, 90, 3600) * 1000,
     idleMs: number(env, 'MIGRATION_POLL_SECONDS', 5, 1, 60) * 1000,
     healthPort: number(env, 'MIGRATION_HEALTH_PORT', 3001, 1, 65535),
-    healthHost: env.K_SERVICE ? '0.0.0.0' : '127.0.0.1',
-    listenPort: env.K_SERVICE ? number(env, 'PORT', 8080, 1, 65535) : number(env, 'MIGRATION_HEALTH_PORT', 3001, 1, 65535),
+    healthHost: env.MIGRATION_HEALTH_HOST || (hostedWeb ? '0.0.0.0' : '127.0.0.1'),
+    listenPort: hostedWeb ? number(env, 'PORT', env.RENDER === 'true' ? 10000 : 8080, 1, 65535) : number(env, 'MIGRATION_HEALTH_PORT', 3001, 1, 65535),
+    controlToken: env.MIGRATION_CONTROL_TOKEN || '',
     followMs: number(env, 'MIGRATION_FOLLOW_SECONDS', 0, 0, 86400) * 1000,
   };
 }

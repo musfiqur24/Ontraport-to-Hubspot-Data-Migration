@@ -23,6 +23,13 @@ npm run migration -- start
 
 Inspect progress using `npm run migration -- status`, errors using `npm run migration -- errors`, and one record using `npm run migration -- job --log-id 123456`. Run `npm run migration -- help` for recovery commands. The `import:activities` alias now uses this database service. Existing CSV export endpoints continue to work.
 
+When the continuous `start` command is running, a live dashboard is available on
+the configured health port (default `3001`). Set `MIGRATION_CONTROL_TOKEN` to
+enable its authenticated Pause/Resume buttons. Docker Compose publishes this
+port only on server localhost; access it safely with an SSH tunnel instead of
+opening it in the instance firewall. Pausing and container stop/start operations
+resume from PostgreSQL cursors and durable queued jobs.
+
 For a small test using a CSV of contact emails/Ontraport IDs, follow the [CSV activity test guide](docs/csv-activity-test.md). Use `npm run test:csv-activities -- --file data/test-contacts.csv --dry-run` to preview, then the same command with `--write` to create the selected activities.
 
 A clean, production-ready Express.js service that connects to the **Ontraport REST API**, paginates through every record in any object type, and delivers a downloadable CSV file — both as a browser download and as a timestamped backup on disk.

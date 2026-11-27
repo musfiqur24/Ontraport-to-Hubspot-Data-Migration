@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ontraport_migration
+      POSTGRES_USER: ontraport
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ontraport -d ontraport_migration"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - migration
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 90s
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://ontraport:${POSTGRES_PASSWORD}@db:5432/ontraport_migration?schema=public&connection_limit=5
+      MIGRATION_HEALTH_HOST: 0.0.0.0
+    command: ["sh", "-c", "npx prisma migrate deploy && node scripts/migrate_activities.js start"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+      - ./reports:/app/reports
+    ports:
+      - "127.0.0.1:3001:3001"
+    networks:
+      - migration
+
+volumes:
+  postgres_data:
+
+networks:
+  migration:
+    driver: bridge
