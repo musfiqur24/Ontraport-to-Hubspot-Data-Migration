@@ -2,6 +2,8 @@
 
 ## Import contact logs into HubSpot
 
+For continuous hosting, follow the [Google Cloud Run deployment guide](docs/cloud-run-deployment.md).
+
 The Prisma/PostgreSQL migration service supports millions of logs with durable jobs, separate batches for Emails, Calls, Tasks, Meetings, Communications and Notes, contact associations, shared rate budgets, failed-record history, selective retries and uncertain-write reconciliation. Payloads use [verified Ontraport field/type mappings](docs/contact-log-mapping.md). Winston records batch progress.
 
 Follow the [pgAdmin setup and migration runbook](docs/activity-migration.md). Configure `.env` from `.env.example`, then:

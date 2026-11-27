@@ -30,6 +30,9 @@ function config(env = process.env) {
     leaseMs: number(env, 'MIGRATION_LEASE_SECONDS', 300, 90, 3600) * 1000,
     idleMs: number(env, 'MIGRATION_POLL_SECONDS', 5, 1, 60) * 1000,
     healthPort: number(env, 'MIGRATION_HEALTH_PORT', 3001, 1, 65535),
+    healthHost: env.K_SERVICE ? '0.0.0.0' : '127.0.0.1',
+    listenPort: env.K_SERVICE ? number(env, 'PORT', 8080, 1, 65535) : number(env, 'MIGRATION_HEALTH_PORT', 3001, 1, 65535),
+    followMs: number(env, 'MIGRATION_FOLLOW_SECONDS', 0, 0, 86400) * 1000,
   };
 }
 

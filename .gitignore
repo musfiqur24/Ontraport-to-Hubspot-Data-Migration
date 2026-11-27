@@ -1,8 +1,57 @@
-# .gitignore – Ontraport CSV Exporter
+# Dependencies
 node_modules/
+/.pnpm-store/
+
+# Environment and Local Secrets
 .env
-exports/*.csv
-data/
+.env.local
+.env.*.local
+.env.*
+!.env.example
+
+# Logs and Debug
 logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Runtime data, generated exports and reports
+exports/*
+!exports/.gitkeep
+data/*
+!data/.gitkeep
+reports/*
+!reports/.gitkeep
+
+# Certificates & Secrets
+*.pem
+*.key
+*.cert
+*.crt
+.aws/
+
+# Editor / IDE artifacts
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# OS artifacts
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# Tooling and Scratch directories
 .tools/
-reports/
+.codex/
+.agents/

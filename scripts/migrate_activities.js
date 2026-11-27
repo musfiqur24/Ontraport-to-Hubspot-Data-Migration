@@ -209,7 +209,7 @@ async function main(argv = process.argv.slice(2)) {
       finally { await db.migrationWorker.update({ where: { id: owner }, data: { stoppedAt: new Date() } }); }
       return;
     }
-    // Bind health to localhost. It exposes no contact payloads or credentials.
+    // Cloud Run requires its assigned PORT on all interfaces; local runs stay private.
     if (command === 'start') {
       health = http.createServer(async (request, response) => {
         if (request.url !== '/health') { response.writeHead(404); response.end(); return; }
@@ -221,7 +221,7 @@ async function main(argv = process.argv.slice(2)) {
             lastSuccessAt: current.lastSuccessAt, heartbeatAt: worker?.heartbeatAt }));
         } catch { response.writeHead(503); response.end('{"live":false}'); }
       });
-      await new Promise((resolve, reject) => { health.once('error', reject); health.listen(o.healthPort, '127.0.0.1', resolve); });
+      await new Promise((resolve, reject) => { health.once('error', reject); health.listen(o.listenPort, o.healthHost, resolve); });
     }
     await engine.loop(role, owner, { once: Boolean(options.once) });
   } finally {

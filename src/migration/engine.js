@@ -244,6 +244,7 @@ class Engine {
 
   async loop(role, owner, { once = false } = {}) {
     let run = await this.store.run();
+    let nextFollowAt = 0;
     let heartbeatFailure;
     let heartbeating = false;
     const timer = setInterval(async () => {
@@ -262,6 +263,10 @@ class Engine {
           await sleep(this.o.idleMs); continue;
         }
         try {
+          if (role !== 'worker' && this.o.followMs && run.readerDone && Date.now() >= nextFollowAt) {
+            nextFollowAt = Date.now() + this.o.followMs;
+            await this.follow(run.id, owner);
+          }
           if (role !== 'reader') await this.store.recover(run.id);
           let worked = false;
           if (role !== 'worker') {
@@ -287,6 +292,34 @@ class Engine {
       while (heartbeating) await sleep(10);
       await this.db.migrationWorker.update({ where: { id: owner }, data: { stoppedAt: new Date() } });
     }
+  }
+
+  async follow(runId, owner) {
+    if (!await this.store.acquireRunLease(runId, 'reader', owner)) return;
+    try {
+      const run = await this.store.run();
+      if (run.paused || !run.readerDone) return;
+      if (run.ingestionScope === 'csv') throw new Error('Continuous following requires an API migration run');
+      const response = await this.api.source({ method: 'GET', url: '/objects', params: {
+        objectID: 4, range: 1, sort: 'id', sortDir: 'desc',
+        condition: JSON.stringify(selectedLogConditions()),
+      } });
+      if (String(response.account_id) !== run.sourceAccountId) throw new MigrationError('SOURCE_IDENTITY', 'Source account changed', { pause: true });
+      const rows = records(response);
+      assertSelectedLogs(rows);
+      if (!rows.length) return;
+      if (!/^\d+$/.test(String(rows[0].id))) throw new Error('Source log has invalid ID');
+      const upperId = BigInt(rows[0].id);
+      if (upperId <= run.upperId) return;
+      await this.db.$transaction(async tx => {
+        const [locked] = await tx.$queryRaw`SELECT *, clock_timestamp() AS "now" FROM "MigrationRun" WHERE "id" = ${runId} FOR UPDATE`;
+        if (locked.readerOwner !== owner || locked.readerLeaseUntil <= locked.now) throw new MigrationError('LEASE_LOST', 'Reader lease changed');
+        if (!locked.paused && locked.readerDone && upperId > locked.upperId) {
+          await tx.migrationRun.update({ where: { id: runId }, data: { upperId, readerDone: false } });
+          this.logger.info('Source snapshot extended', { runId, upperId: String(upperId) });
+        }
+      });
+    } finally { await this.store.releaseRunLease(runId, 'reader', owner); }
   }
 }
 

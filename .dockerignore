@@ -1,0 +1,14 @@
+node_modules
+.git
+.env
+.env.*
+data
+exports
+logs
+reports
+.aws
+.codex
+.agents
+.tools
+*.pem
+*.key
