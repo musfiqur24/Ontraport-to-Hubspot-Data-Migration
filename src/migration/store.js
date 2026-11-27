@@ -18,7 +18,7 @@ class Store {
     return run;
   }
 
-  async init(source, portalId, { ingestionScope = 'all' } = {}) {
+  async init(source, portalId) {
     const rows = Array.isArray(source.data) ? source.data : Object.values(source.data || {});
     const upperId = rows.length ? String(rows[0].id) : '0';
     if (!/^\d+$/.test(upperId)) throw new Error('Unexpected source log schema');
@@ -30,8 +30,8 @@ class Store {
       if (Object.entries(identity).some(([key, value]) => existing[key] !== value)) throw new Error('Migration identity differs from saved run');
       return existing;
     }
-    return this.db.migrationRun.create({ data: { name: this.o.name, ...identity, upperId: ingestionScope === 'csv' ? 0n : BigInt(upperId),
-      ingestionScope, readerDone: ingestionScope === 'csv' } });
+    return this.db.migrationRun.create({ data: { name: this.o.name, ...identity, upperId: BigInt(upperId),
+      ingestionScope: 'all', readerDone: false, sourceContactsDone: false } });
   }
 
   async acquireRunLease(runId, role, owner) {
@@ -51,28 +51,7 @@ class Store {
       data: { [`${role}Owner`]: null, [`${role}LeaseUntil`]: null } });
   }
 
-  async enqueue(run, owner, rows) {
-    let last = run.lastFetchedId;
-    const data = rows.map(payload => {
-      if (!/^\d+$/.test(String(payload.id))) throw new Error('Source log has invalid ID');
-      const id = BigInt(payload.id);
-      if (id <= last || id > run.upperId) throw new Error('Source returned logs outside the ordered snapshot');
-      last = id;
-      return { runId: run.id, sourceLogId: id, sourceContactId: String(payload[this.o.contactField] ?? '').trim() || null, payload };
-    });
-    return this.db.$transaction(async tx => {
-      const [locked] = await tx.$queryRaw`SELECT *, clock_timestamp() AS "now" FROM "MigrationRun" WHERE "id" = ${run.id} FOR UPDATE`;
-      if (locked.readerOwner !== owner || locked.readerLeaseUntil <= locked.now || locked.lastFetchedId !== run.lastFetchedId) {
-        throw new MigrationError('LEASE_LOST', 'Reader lease or cursor changed');
-      }
-      const inserted = await tx.activityJob.createMany({ data, skipDuplicates: true });
-      await tx.migrationRun.update({ where: { id: run.id }, data: { lastFetchedId: last, readerDone: rows.length === 0,
-        heartbeatAt: locked.now, readerLeaseUntil: new Date(locked.now.getTime() + this.o.leaseMs) } });
-      return inserted.count;
-    });
-  }
-
-  async claim(runId, owner, limit, sourceLogIds = null) {
+  async claim(runId, owner, limit, sourceLogIds = null, sourceContactId = null) {
     return this.db.$transaction(async tx => {
       const rows = await tx.$queryRaw`
         WITH selected AS (
@@ -80,6 +59,7 @@ class Store {
           WHERE "runId" = ${runId} AND "status" IN ('QUEUED', 'RETRY_WAIT')
             AND "payload"->>'type' = ANY(${exportTypes}::text[])
             AND (${sourceLogIds}::bigint[] IS NULL OR "sourceLogId" = ANY(${sourceLogIds}::bigint[]))
+            AND (${sourceContactId}::text IS NULL OR "sourceContactId" = ${sourceContactId}::text)
             AND "nextAttemptAt" <= clock_timestamp()
           ORDER BY "nextAttemptAt", "id" FOR UPDATE SKIP LOCKED LIMIT ${limit}
         )
@@ -91,6 +71,62 @@ class Store {
         attempt: row.attempts, outcome: 'CLAIMED', traceId: `${row.id}-${row.attempts}` })) });
       return rows;
     });
+  }
+
+  async claimContact(runId, owner) {
+    return this.db.$transaction(async tx => {
+      const rows = await tx.$queryRaw`WITH selected AS (
+        SELECT "id" FROM "ContactMigration"
+        WHERE "runId" = ${runId} AND "status" IN ('QUEUED', 'RETRY_WAIT')
+          AND "nextAttemptAt" <= clock_timestamp()
+        ORDER BY "nextAttemptAt", "id" FOR UPDATE SKIP LOCKED LIMIT 1
+      ) UPDATE "ContactMigration" c SET "status" = 'PROCESSING', "leaseOwner" = ${owner},
+        "leaseUntil" = clock_timestamp() + (${this.o.leaseMs} * interval '1 millisecond'),
+        "attempts" = "attempts" + 1, "updatedAt" = clock_timestamp()
+      FROM selected s WHERE c."id" = s."id" RETURNING c.*`;
+      return rows[0] || null;
+    });
+  }
+
+  async heartbeatContact(id, owner) {
+    const changed = await this.db.contactMigration.updateMany({ where: { id, leaseOwner: owner, status: 'PROCESSING' },
+      data: { leaseUntil: new Date(Date.now() + this.o.leaseMs) } });
+    if (changed.count !== 1) throw new MigrationError('LEASE_LOST', 'Contact worker lease changed');
+  }
+
+  async enqueueContactPage(run, contact, owner, rows, done) {
+    let cursor = contact.lastLogId;
+    const data = rows.map(payload => {
+      const id = BigInt(payload.id);
+      if (id <= cursor || id > run.upperId) throw new Error('Source returned contact logs outside the ordered snapshot');
+      if (String(payload[this.o.contactField] ?? '').trim() !== contact.sourceContactId) {
+        throw new Error('Source returned a log for a different contact');
+      }
+      cursor = id;
+      return { runId: run.id, sourceLogId: id, sourceContactId: contact.sourceContactId, payload };
+    });
+    return this.db.$transaction(async tx => {
+      const locked = await tx.contactMigration.findUnique({ where: { id: contact.id } });
+      if (!locked || locked.leaseOwner !== owner || locked.status !== 'PROCESSING'
+        || !locked.leaseUntil || locked.leaseUntil <= new Date() || locked.lastLogId !== contact.lastLogId) {
+        throw new MigrationError('LEASE_LOST', 'Contact cursor or lease changed');
+      }
+      const inserted = data.length ? await tx.activityJob.createMany({ data, skipDuplicates: true }) : { count: 0 };
+      await tx.contactMigration.update({ where: { id: contact.id }, data: { lastLogId: cursor, logsDone: done,
+        leaseUntil: new Date(Date.now() + this.o.leaseMs) } });
+      return inserted.count;
+    });
+  }
+
+  async finishContact(contact, owner, status, error = null) {
+    const changed = await this.db.contactMigration.updateMany({ where: { id: contact.id, leaseOwner: owner, status: 'PROCESSING' }, data: {
+      status, errorCode: error ? String(error.code || 'INTERNAL').slice(0, 200) : null,
+      errorMessage: error ? String(error.message || error).slice(0, 4000) : null,
+      nextAttemptAt: status === 'RETRY_WAIT' ? new Date(Date.now() + Math.max(error?.retryMs || 0, 5000)) : new Date(),
+      completedAt: ['COMPLETED', 'FAILED', 'NO_HUBSPOT_CONTACT'].includes(status) ? new Date() : null,
+      leaseOwner: null, leaseUntil: null,
+    } });
+    if (changed.count !== 1) throw new MigrationError('LEASE_LOST', 'Contact ownership lost while saving outcome');
   }
 
   async writeIntent(jobs, owner) {
@@ -134,6 +170,14 @@ class Store {
       }
       return expired.length;
     });
+  }
+
+  async recoverContacts(runId) {
+    return this.db.$executeRaw`UPDATE "ContactMigration" SET "status" = 'RETRY_WAIT',
+      "nextAttemptAt" = clock_timestamp(), "leaseOwner" = NULL, "leaseUntil" = NULL,
+      "errorCode" = 'CONTACT_WORKER_LOST', "errorMessage" = 'Contact worker lease expired; resuming from saved cursors',
+      "updatedAt" = clock_timestamp()
+      WHERE "runId" = ${runId} AND "status" = 'PROCESSING' AND "leaseUntil" < clock_timestamp()`;
   }
 
   async heartbeat(runId, owner) {

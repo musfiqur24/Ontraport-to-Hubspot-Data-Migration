@@ -10,7 +10,6 @@
     "import:activities": "node scripts/migrate_activities.js",
     "migration": "node scripts/migrate_activities.js",
     "export:activity-map": "node scripts/export_activity_mapping.js",
-    "test:csv-activities": "node scripts/test_csv_activities.js",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate deploy",

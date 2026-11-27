@@ -19,11 +19,12 @@ function config(env = process.env) {
     name: env.MIGRATION_NAME || 'contact-logs', activityMode, activityApiVersion,
     appId: env.ONTRAPORT_APP_ID, apiKey: env.ONTRAPORT_API_KEY,
     token: env.HUBSPOT_ACCESS_TOKEN, property: env.HUBSPOT_CONTACT_ID_PROPERTY,
+    associatedProperty: env.HUBSPOT_ASSOCIATED_ACTIVITY_PROPERTY || 'associated_with_activity',
+    completedProperty: env.HUBSPOT_ACTIVITY_MIGRATION_COMPLETED_PROPERTY || 'activity_migration_completed',
     contactField: env.ACTIVITY_CONTACT_FIELD || 'contact_id', dateField: env.ACTIVITY_DATE_FIELD || 'date',
     // Ontraport returns at most 50 rows per request. A work batch may contain
     // several source pages so the pipeline can feed HubSpot's 100-input batch API.
     pageSize: number(env, 'ACTIVITY_BATCH_SIZE', 50, 1, 50),
-    ingestBatchSize: number(env, 'MIGRATION_INGEST_BATCH_SIZE', 100, 1, 1000),
     writeBatchSize: number(env, 'MIGRATION_WRITE_BATCH_SIZE', 100, 1, 100),
     sourceRpm: number(env, 'ACTIVITY_ONTRAPORT_RPM', 150, 1, 180),
     targetRps: number(env, 'ACTIVITY_HUBSPOT_RPS', 4, 1, 4),
@@ -31,14 +32,12 @@ function config(env = process.env) {
     dailyBudget: number(env, 'MIGRATION_HUBSPOT_DAILY_BUDGET', 200000, 1, 10000000),
     timezone,
     maxAttempts: number(env, 'MIGRATION_MAX_ATTEMPTS', 8, 1, 100),
-    queueLimit: number(env, 'MIGRATION_QUEUE_LIMIT', 100000, 100, 10000000),
     leaseMs: number(env, 'MIGRATION_LEASE_SECONDS', 300, 90, 3600) * 1000,
     idleMs: number(env, 'MIGRATION_POLL_SECONDS', 5, 1, 60) * 1000,
     healthPort: number(env, 'MIGRATION_HEALTH_PORT', 3001, 1, 65535),
     healthHost: env.MIGRATION_HEALTH_HOST || (hostedWeb ? '0.0.0.0' : '127.0.0.1'),
     listenPort: hostedWeb ? number(env, 'PORT', env.RENDER === 'true' ? 10000 : 8080, 1, 65535) : number(env, 'MIGRATION_HEALTH_PORT', 3001, 1, 65535),
     controlToken: env.MIGRATION_CONTROL_TOKEN || '',
-    followMs: number(env, 'MIGRATION_FOLLOW_SECONDS', 0, 0, 86400) * 1000,
   };
 }
 

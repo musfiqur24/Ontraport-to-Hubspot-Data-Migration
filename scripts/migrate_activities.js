@@ -16,33 +16,33 @@ const HELP = `Usage: npm run migration -- <command> [options]
 
 init                       Bind accounts and save the source snapshot (no activities created)
 sync-contacts [--once]      Build/resume durable contact mapping
-start [--once]             Fetch logs and create HubSpot activities continuously
-reader [--once]            Fetch only; use with a separate worker process
-worker [--once]            Create activities from queued jobs
+sync-source-contacts [--once] Queue Ontraport contacts for contact-based processing
+start [--once]             Process one contact at a time continuously
+contact-worker [--once]    Run one contact worker (safe to run concurrently)
 dry-run                    Validate one queued batch without changing jobs or HubSpot
 status                     Print progress, API budgets and worker heartbeats
 job --log-id ID            Inspect a source log, its error and attempt history
 errors [--status STATUS] [--after ID] [--limit N]
 export-errors [--status STATUS] [--out reports/errors.jsonl]
 retry --log-id ID --reason TEXT
+retry-contact --contact-id ID --reason TEXT
 retry --error-code CODE --reason TEXT
 reconcile --log-id ID       Check uncertain write against the saved activity type
+mark-associated-contacts    Backfill the contact flag for all successful jobs
 refresh-log --log-id ID --reason TEXT  Refresh a FAILED job's source payload
 enrich-log --log-id ID --file PATH --reason TEXT  Add verified channel/timing fields to a FAILED job
 resolve-absent --log-id ID --confirmed-absent --reason TEXT
 pause                      Stop new fetches/claims/writes after in-flight requests
 resume                     Resume after correcting the cause of a pause
-extend                     Include newer source logs, preserving prior successes
-adopt-checkpoint --file PATH Import a legacy file cursor into an empty run
 
-start/worker create real activities. init/sync-contacts/reader only read CRM APIs.
-All commands use MIGRATION_NAME in .env. Never run the legacy importer concurrently.`;
+start/contact-worker create real activities. init/sync-contacts/sync-source-contacts only read CRM APIs.
+All commands use MIGRATION_NAME in .env.`;
 
 function args(argv) {
   const [command = 'help', ...rest] = argv;
   const options = {};
   const flags = new Set(['once', 'confirmed-absent']);
-  const values = new Set(['log-id', 'error-code', 'reason', 'status', 'after', 'limit', 'out', 'file']);
+  const values = new Set(['log-id', 'contact-id', 'error-code', 'reason', 'status', 'after', 'limit', 'out', 'file']);
   for (let i = 0; i < rest.length; i++) {
     if (!rest[i].startsWith('--')) throw new Error(`Unexpected argument ${rest[i]}`);
     const name = rest[i].slice(2);
@@ -52,6 +52,7 @@ function args(argv) {
     else throw new Error(`Invalid option --${name}`);
   }
   if (options['log-id'] && !/^\d+$/.test(options['log-id'])) throw new Error('Invalid --log-id');
+  if (options['contact-id'] && !/^\d+$/.test(options['contact-id'])) throw new Error('Invalid --contact-id');
   return { command, options };
 }
 
@@ -62,18 +63,22 @@ const dashboard = `<!doctype html><html lang="en"><head><meta charset="utf-8"><m
 <title>Activity migration progress</title><style>body{font:15px system-ui;margin:2rem;max-width:900px;color:#182230}h1{margin-bottom:.25rem}.muted{color:#667085}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}.card{border:1px solid #d0d5dd;border-radius:10px;padding:14px}.value{font-size:1.6rem;font-weight:700}button,input{font:inherit;padding:8px 12px;margin-right:8px}button{cursor:pointer}pre{background:#f2f4f7;padding:14px;border-radius:8px;overflow:auto}.paused{color:#b42318}.running{color:#067647}</style></head>
 <body><h1>Activity migration</h1><div class="muted">Refreshes every 5 seconds</div><div id="state">Loading…</div><div class="grid" id="cards"></div>
 <p><input id="token" type="password" placeholder="Control token"><button onclick="control('pause')">Pause</button><button onclick="control('resume')">Resume</button></p><div id="message"></div><pre id="details"></pre>
-<script>const fmt=n=>Number(n||0).toLocaleString();async function load(){try{const r=await fetch('/progress');const d=await r.json();state.innerHTML='<h2 class="'+(d.paused?'paused':'running')+'">'+(d.paused?'Paused':'Running')+'</h2>';const c=d.counts||{};cards.innerHTML=[['Cursor',d.cursorPercent+'%'],['Queued',fmt(c.QUEUED)],['Processing',fmt((c.PROCESSING||0)+(c.WRITING||0))],['Succeeded',fmt(c.SUCCEEDED)],['Failed',fmt(c.FAILED)],['Uncertain',fmt(c.UNCERTAIN)]].map(x=>'<div class="card"><div class="muted">'+x[0]+'</div><div class="value">'+x[1]+'</div></div>').join('');details.textContent=JSON.stringify(d,null,2)}catch(e){message.textContent=e.message}}async function control(action){const token=document.getElementById('token').value;const r=await fetch('/control/'+action,{method:'POST',headers:{Authorization:'Bearer '+token}});const d=await r.json();message.textContent=d.message||d.error||'';load()}load();setInterval(load,5000)</script></body></html>`;
+<script>const fmt=n=>Number(n||0).toLocaleString();async function load(){try{const r=await fetch('/progress');const d=await r.json();state.innerHTML='<h2 class="'+(d.paused?'paused':'running')+'">'+(d.paused?'Paused':'Running')+'</h2>';const c=d.counts||{},cc=d.contactCounts||{};cards.innerHTML=[['Contacts queued',fmt(cc.QUEUED)],['Contacts processing',fmt(cc.PROCESSING)],['Contacts completed',fmt(cc.COMPLETED)],['Contacts missing',fmt(cc.NO_HUBSPOT_CONTACT)],['Activities succeeded',fmt(c.SUCCEEDED)],['Activities failed',fmt(c.FAILED)],['Activities uncertain',fmt(c.UNCERTAIN)]].map(x=>'<div class="card"><div class="muted">'+x[0]+'</div><div class="value">'+x[1]+'</div></div>').join('');details.textContent=JSON.stringify(d,null,2)}catch(e){message.textContent=e.message}}async function control(action){const token=document.getElementById('token').value;const r=await fetch('/control/'+action,{method:'POST',headers:{Authorization:'Bearer '+token}});const d=await r.json();message.textContent=d.message||d.error||'';load()}load();setInterval(load,5000)</script></body></html>`;
 
 async function summary(db, run) {
   const counts = await db.activityJob.groupBy({ by: ['status'], where: { runId: run.id }, _count: { _all: true } });
+  const contactCounts = await db.contactMigration.groupBy({ by: ['status'], where: { runId: run.id }, _count: { _all: true } });
   const errors = await db.activityJob.groupBy({ by: ['errorCode'], where: { runId: run.id, status: { in: ['FAILED', 'UNCERTAIN'] } },
     _count: { _all: true }, orderBy: { _count: { errorCode: 'desc' } }, take: 20 });
   const workers = await db.migrationWorker.findMany({ where: { runId: run.id }, orderBy: { heartbeatAt: 'desc' }, take: 20 });
   const budgets = await db.apiBudget.findMany({ where: { key: { in: [`ontraport:${run.sourceAccountId}`, `hubspot:${run.portalId}`] } } });
-  const unfinished = counts.filter(row => ['QUEUED', 'PROCESSING', 'WRITING', 'RETRY_WAIT'].includes(row.status)).reduce((sum, row) => sum + row._count._all, 0);
-  return { run, counts: Object.fromEntries(counts.map(row => [row.status, row._count._all])), topErrors: errors, workers, budgets,
-    snapshotDrained: run.readerDone && unfinished === 0,
-    fullySuccessful: run.readerDone && counts.every(row => row.status === 'SUCCEEDED') };
+  const unfinishedContacts = contactCounts.filter(row => ['QUEUED', 'PROCESSING', 'RETRY_WAIT'].includes(row.status))
+    .reduce((sum, row) => sum + row._count._all, 0);
+  return { run, counts: Object.fromEntries(counts.map(row => [row.status, row._count._all])),
+    contactCounts: Object.fromEntries(contactCounts.map(row => [row.status, row._count._all])), topErrors: errors, workers, budgets,
+    contactSnapshotDrained: run.sourceContactsDone && unfinishedContacts === 0,
+    fullySuccessful: run.sourceContactsDone && unfinishedContacts === 0
+      && contactCounts.every(row => row.status === 'COMPLETED') };
 }
 
 async function exportErrors(db, runId, options) {
@@ -107,8 +112,8 @@ const errorSelection = { id: true, sourceLogId: true, sourceContactId: true, hub
 async function main(argv = process.argv.slice(2)) {
   const { command, options } = args(argv);
   if (command === 'help' || command === '--help') { process.stdout.write(HELP + '\n'); return; }
-  const allowed = new Set(['init', 'sync-contacts', 'start', 'reader', 'worker', 'dry-run', 'status', 'job', 'errors', 'export-errors',
-    'retry', 'reconcile', 'refresh-log', 'enrich-log', 'resolve-absent', 'pause', 'resume', 'extend', 'adopt-checkpoint']);
+  const allowed = new Set(['init', 'sync-contacts', 'sync-source-contacts', 'start', 'contact-worker', 'dry-run', 'status', 'job', 'errors', 'export-errors',
+    'retry', 'retry-contact', 'reconcile', 'mark-associated-contacts', 'refresh-log', 'enrich-log', 'resolve-absent', 'pause', 'resume']);
   if (!allowed.has(command)) throw new Error(`Unknown command ${command}. Run npm run migration -- help`);
   const o = config();
   const db = new PrismaClient({ errorFormat: 'minimal' });
@@ -128,7 +133,7 @@ async function main(argv = process.argv.slice(2)) {
       print(await store.init(source, api.portalId)); return;
     }
     let run = await store.run();
-    if (['sync-contacts', 'start', 'reader', 'worker', 'dry-run', 'reconcile', 'refresh-log', 'extend'].includes(command)) {
+    if (['sync-contacts', 'sync-source-contacts', 'start', 'contact-worker', 'dry-run', 'reconcile', 'mark-associated-contacts', 'refresh-log'].includes(command)) {
       requireApi(o); run = await engine.verify();
     }
     if (command === 'status') { print(await summary(db, run)); return; }
@@ -152,12 +157,43 @@ async function main(argv = process.argv.slice(2)) {
     }
     if (command === 'retry' || command === 'resolve-absent') {
       if (command === 'resolve-absent' && !options['confirmed-absent']) throw new Error('--confirmed-absent is required after verifying HubSpot');
-      print({ requeued: await store.requeue(run.id, { logId: options['log-id'], errorCode: options['error-code'],
-        reason: options.reason, absent: command === 'resolve-absent' }) }); return;
+      const requeued = await store.requeue(run.id, { logId: options['log-id'], errorCode: options['error-code'],
+        reason: options.reason, absent: command === 'resolve-absent' });
+      const contactsRequeued = await db.$executeRaw`UPDATE "ContactMigration" c
+        SET "status" = 'QUEUED', "nextAttemptAt" = clock_timestamp(), "errorCode" = NULL,
+          "errorMessage" = NULL, "completedAt" = NULL, "updatedAt" = clock_timestamp()
+        WHERE c."runId" = ${run.id} AND c."status" IN ('FAILED', 'RETRY_WAIT')
+          AND EXISTS (SELECT 1 FROM "ActivityJob" j WHERE j."runId" = c."runId"
+            AND j."sourceContactId" = c."sourceContactId" AND j."status" = 'QUEUED')`;
+      print({ requeued, contactsRequeued }); return;
+    }
+    if (command === 'retry-contact') {
+      if (!options['contact-id'] || !options.reason) throw new Error('--contact-id and --reason are required');
+      const changed = await db.contactMigration.updateMany({ where: { runId: run.id,
+        sourceContactId: options['contact-id'], status: { in: ['FAILED', 'RETRY_WAIT'] } }, data: {
+        status: 'QUEUED', nextAttemptAt: new Date(), errorCode: null,
+        errorMessage: `Operator retry: ${options.reason}`.slice(0, 4000), completedAt: null,
+      } });
+      print({ requeued: changed.count, sourceContactId: options['contact-id'] }); return;
     }
     if (command === 'reconcile') {
       if (!options['log-id']) throw new Error('--log-id is required');
       print(await engine.reconcile(run.id, options['log-id'])); return;
+    }
+    if (command === 'mark-associated-contacts') {
+      let after = 0n;
+      let marked = 0;
+      for (;;) {
+        const rows = await db.$queryRaw`SELECT min("id") AS "id", "hubspotContactId"
+          FROM "ActivityJob" WHERE "runId" = ${run.id} AND "status" = 'SUCCEEDED'
+            AND "hubspotContactId" IS NOT NULL
+          GROUP BY "hubspotContactId" HAVING min("id") > ${after}
+          ORDER BY min("id") LIMIT 100`;
+        if (!rows.length) break;
+        marked += await engine.markAssociatedContacts(rows.map(row => row.hubspotContactId));
+        after = rows.at(-1).id;
+      }
+      print({ marked, property: o.associatedProperty }); return;
     }
     if (command === 'enrich-log') {
       if (!options['log-id'] || !options.file || !options.reason) throw new Error('--log-id, --file and --reason are required');
@@ -181,31 +217,6 @@ async function main(argv = process.argv.slice(2)) {
       });
       print({ refreshed: options['log-id'], status: 'FAILED', action: 'Inspect the payload and retry this job when ready' }); return;
     }
-    if (command === 'extend') {
-      if (!run.readerDone) throw new Error('Wait until the current source snapshot has been fetched');
-      const newest = await api.source({ method: 'GET', url: '/objects', params: { objectID: 4, range: 1, sort: 'id', sortDir: 'desc',
-        condition: JSON.stringify(require('../src/migration/logFilter').selectedLogConditions()) } });
-      const rows = require('../src/migration/source').records(newest);
-      const upper = rows.length ? BigInt(rows[0].id) : run.upperId;
-      print(await db.migrationRun.update({ where: { id: run.id }, data: { upperId: upper > run.upperId ? upper : run.upperId, readerDone: false, ingestionScope: 'all' } })); return;
-    }
-    if (command === 'adopt-checkpoint') {
-      if (!options.file) throw new Error('--file is required');
-      const old = JSON.parse(fs.readFileSync(options.file, 'utf8'));
-      if (old.pending) throw new Error('Resolve the legacy pending write before adoption');
-      if (run.activityMode !== 'notes') throw new Error('Legacy checkpoint adoption requires MIGRATION_ACTIVITY_MODE=notes to preserve the original activity type');
-      if (old.identity?.appId !== run.sourceAppId || String(old.identity?.portalId) !== run.portalId
-        || old.identity?.property !== run.contactProperty || old.identity?.contactField !== run.contactField || old.identity?.dateField !== run.dateField) {
-        throw new Error('Legacy checkpoint identity does not match this run');
-      }
-      if (!/^\d+$/.test(String(old.lastId)) || !/^\d+$/.test(String(old.upperId)) || BigInt(old.lastId) > BigInt(old.upperId)) throw new Error('Invalid checkpoint IDs');
-      await db.$transaction(async tx => {
-        const [locked] = await tx.$queryRaw`SELECT * FROM "MigrationRun" WHERE "id" = ${run.id} FOR UPDATE`;
-        if (locked.lastFetchedId !== 0n || locked.readerOwner || await tx.activityJob.count({ where: { runId: run.id } })) throw new Error('Adoption requires an empty, stopped reader');
-        await tx.migrationRun.update({ where: { id: run.id }, data: { lastFetchedId: BigInt(old.lastId), upperId: BigInt(old.upperId), legacyImported: old.imported || 0 } });
-      });
-      print({ adopted: true, lastId: old.lastId }); return;
-    }
     const role = command === 'start' ? 'combined' : command;
     if (command === 'dry-run') { await engine.process(run.id, 'dry-run', { dryRun: true }); return; }
     const owner = await store.worker(run.id, role);
@@ -215,7 +226,11 @@ async function main(argv = process.argv.slice(2)) {
       finally { await db.migrationWorker.update({ where: { id: owner }, data: { stoppedAt: new Date() } }); }
       return;
     }
-    // Cloud Run requires its assigned PORT on all interfaces; local runs stay private.
+    if (command === 'sync-source-contacts') {
+      try { await engine.syncSourceContacts(run.id, owner, { once: Boolean(options.once) }); }
+      finally { await db.migrationWorker.update({ where: { id: owner }, data: { stoppedAt: new Date() } }); }
+      return;
+    }
     if (command === 'start') {
       health = http.createServer(async (request, response) => {
         try {
@@ -227,17 +242,20 @@ async function main(argv = process.argv.slice(2)) {
           }
           if (request.method === 'GET' && url.pathname === '/health') {
             response.writeHead(live ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-            response.end(json({ live, paused: current.paused, readerDone: current.readerDone, lastFetchedId: current.lastFetchedId,
+            response.end(json({ live, paused: current.paused, sourceContactsDone: current.sourceContactsDone,
               lastSuccessAt: current.lastSuccessAt, heartbeatAt: worker?.heartbeatAt })); return;
           }
           if (request.method === 'GET' && url.pathname === '/progress') {
-            const counts = await db.activityJob.groupBy({ by: ['status'], where: { runId: current.id }, _count: { _all: true } });
+            const [counts, contactCounts] = await Promise.all([
+              db.activityJob.groupBy({ by: ['status'], where: { runId: current.id }, _count: { _all: true } }),
+              db.contactMigration.groupBy({ by: ['status'], where: { runId: current.id }, _count: { _all: true } }),
+            ]);
             const countMap = Object.fromEntries(counts.map(row => [row.status, row._count._all]));
-            const cursorPercent = current.upperId > 0n ? Number(current.lastFetchedId * 10000n / current.upperId) / 100 : 0;
+            const contactCountMap = Object.fromEntries(contactCounts.map(row => [row.status, row._count._all]));
             response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
             response.end(json({ live, paused: current.paused, haltReason: current.haltReason, ingestionScope: current.ingestionScope,
-              cursorPercent, lastFetchedId: current.lastFetchedId, upperId: current.upperId, readerDone: current.readerDone,
-              counts: countMap, lastSuccessAt: current.lastSuccessAt, heartbeatAt: worker?.heartbeatAt })); return;
+              upperLogId: current.upperId, counts: countMap, contactCounts: contactCountMap, sourceContactsDone: current.sourceContactsDone,
+              lastSuccessAt: current.lastSuccessAt, heartbeatAt: worker?.heartbeatAt })); return;
           }
           const action = request.method === 'POST' && url.pathname.match(/^\/control\/(pause|resume)$/)?.[1];
           if (action) {

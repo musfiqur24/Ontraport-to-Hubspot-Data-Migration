@@ -38,12 +38,11 @@ class Engine {
   constructor(store, api, logger, shouldStop = () => false) {
     this.store = store; this.db = store.db; this.o = store.o; this.api = api;
     this.logger = logger; this.shouldStop = shouldStop;
-    this.backlogCheckedAt = 0; this.backlog = 0;
   }
 
   async verify() {
     const run = await this.store.run();
-    const source = await this.api.identify({ snapshot: run.ingestionScope !== 'csv' });
+    const source = await this.api.identify();
     await this.store.init(source, this.api.portalId); // Verify persisted identity/settings.
     return run;
   }
@@ -92,51 +91,60 @@ class Engine {
     } finally { await this.store.releaseRunLease(runId, 'map', owner); }
   }
 
-  async ingest(runId, owner) {
-    let run = await this.store.run();
-    if (run.ingestionScope === 'csv') return false;
-    if (run.readerDone || run.paused) return false;
+  async syncSourceContacts(runId, owner, { once = false } = {}) {
     if (!await this.store.acquireRunLease(runId, 'reader', owner)) return false;
+    let added = 0;
     try {
-      run = await this.store.run();
-      if (Date.now() - this.backlogCheckedAt > 60000 || this.backlog >= this.o.queueLimit) {
-        this.backlog = await this.db.activityJob.count({ where: { runId, status: { in: ['QUEUED', 'RETRY_WAIT', 'PROCESSING', 'WRITING'] }, ...selectedJobWhere() } });
-        this.backlogCheckedAt = Date.now();
-      }
-      if (this.backlog >= this.o.queueLimit) return false;
-      // Build one bounded work unit from multiple Ontraport pages. Pages remain
-      // sequential because each page advances an ID cursor; API calls themselves
-      // are paced by the shared database-backed rate limiter.
-      const rows = [];
-      let cursor = run.lastFetchedId;
-      while (rows.length < this.o.ingestBatchSize) {
-        const range = Math.min(this.o.pageSize, this.o.ingestBatchSize - rows.length);
+      do {
+        const run = await this.store.run();
+        if (run.paused || run.sourceContactsDone || this.shouldStop()) return added > 0;
+        if (!run.activeMapGeneration) throw new MigrationError('MAP_NOT_READY', 'Run sync-contacts before syncing source contacts');
+        const cursor = run.sourceContactsAfter || '0';
         const response = await this.api.source({ method: 'GET', url: '/objects', params: {
-          objectID: 4, range, sort: 'id', sortDir: 'asc',
-          condition: JSON.stringify([condition('>', cursor), 'AND', condition('<=', run.upperId), 'AND', ...selectedLogConditions()]),
+          objectID: 0, range: 50, sort: 'id', sortDir: 'asc', listFields: 'id',
+          condition: JSON.stringify([condition('>', cursor)]),
         } });
         if (String(response.account_id) !== run.sourceAccountId) throw new MigrationError('SOURCE_IDENTITY', 'Source account changed', { pause: true });
         const page = records(response);
-        assertSelectedLogs(page);
-        if (!page.length) break;
-        rows.push(...page);
-        cursor = BigInt(page.at(-1).id);
-        if (page.length < range) break;
-      }
-      const added = await this.store.enqueue(run, owner, rows);
-      this.backlog += added;
-      this.logger.info('Source batch queued', { runId, fetched: rows.length, added, lastFetchedId: String(rows.at(-1)?.id || run.lastFetchedId), readerDone: !rows.length });
-      return rows.length > 0;
+        const sourceIds = page.map(row => String(row.id));
+        const links = sourceIds.length ? await this.db.$queryRaw`SELECT "sourceContactId", count(*)::int AS "count",
+          min("hubspotContactId") AS "hubspotContactId" FROM "ContactLink"
+          WHERE "runId" = ${runId} AND "generation" = ${run.activeMapGeneration}
+            AND "sourceContactId" = ANY(${sourceIds}::text[]) GROUP BY "sourceContactId"` : [];
+        const mapped = new Map(links.map(link => [link.sourceContactId, link]));
+        const queue = sourceIds.map(sourceContactId => {
+          const link = mapped.get(sourceContactId);
+          return { runId, sourceContactId, hubspotContactId: link?.count === 1 ? link.hubspotContactId : null,
+            status: link?.count === 1 ? 'QUEUED' : link?.count ? 'FAILED' : 'NO_HUBSPOT_CONTACT',
+            errorCode: link?.count ? 'DUPLICATE_CONTACT' : link ? null : 'CONTACT_NOT_FOUND',
+            errorMessage: link?.count ? `Expected one mapped HubSpot contact; found ${link.count}`
+              : 'No HubSpot contact has this Ontraport contact_id' };
+        });
+        const next = page.at(-1)?.id ? String(page.at(-1).id) : cursor;
+        await this.db.$transaction(async tx => {
+          const [locked] = await tx.$queryRaw`SELECT *, clock_timestamp() AS "now" FROM "MigrationRun" WHERE "id" = ${runId} FOR UPDATE`;
+          if (locked.readerOwner !== owner || locked.readerLeaseUntil <= locked.now || (locked.sourceContactsAfter || '0') !== cursor) {
+            throw new MigrationError('LEASE_LOST', 'Source contact cursor or lease changed');
+          }
+          if (queue.length) added += (await tx.contactMigration.createMany({ data: queue, skipDuplicates: true })).count;
+          await tx.migrationRun.update({ where: { id: runId }, data: { sourceContactsAfter: next,
+            sourceContactsDone: page.length === 0, readerLeaseUntil: new Date(locked.now.getTime() + this.o.leaseMs) } });
+        });
+        this.logger.info('Source contacts queued', { runId, fetched: page.length, added, next, done: page.length === 0 });
+        if (!page.length || once) return added > 0;
+      } while (!this.shouldStop());
+      return added > 0;
     } finally { await this.store.releaseRunLease(runId, 'reader', owner); }
   }
 
-  async process(runId, owner, { dryRun = false, sourceLogIds = null } = {}) {
+  async process(runId, owner, { dryRun = false, sourceLogIds = null, sourceContactId = null, deferContactFlags = false } = {}) {
     const run = await this.store.run();
     if (run.paused) return 0;
     if (!run.activeMapGeneration) throw new MigrationError('MAP_NOT_READY', 'Run sync-contacts before starting workers');
     const jobs = dryRun ? await this.db.activityJob.findMany({ where: { runId, status: { in: ['QUEUED', 'RETRY_WAIT'] }, ...selectedJobWhere(),
-      ...(sourceLogIds ? { sourceLogId: { in: sourceLogIds } } : {}) },
-      orderBy: { id: 'asc' }, take: this.o.writeBatchSize }) : await this.store.claim(runId, owner, this.o.writeBatchSize, sourceLogIds);
+      ...(sourceLogIds ? { sourceLogId: { in: sourceLogIds } } : {}), ...(sourceContactId ? { sourceContactId } : {}) },
+      orderBy: { id: 'asc' }, take: this.o.writeBatchSize })
+      : await this.store.claim(runId, owner, this.o.writeBatchSize, sourceLogIds, sourceContactId);
     if (!jobs.length) return 0;
     const sourceIds = [...new Set(jobs.map(j => j.sourceContactId).filter(Boolean))];
     const links = sourceIds.length ? await this.db.$queryRaw`SELECT "sourceContactId", count(*)::int AS "count",
@@ -170,12 +178,96 @@ class Engine {
     await this.db.$transaction(entries.map(({ job, contactId, activityType }) => this.db.activityJob.updateMany({
       where: { id: job.id, leaseOwner: owner, status: 'PROCESSING' }, data: { hubspotContactId: contactId, activityType } })));
     for (const type of new Set(entries.map(entry => entry.activityType))) {
-      await this.writeBatch(run, owner, entries.filter(entry => entry.activityType === type));
+      await this.writeBatch(run, owner, entries.filter(entry => entry.activityType === type), { markAssociation: !deferContactFlags });
     }
     return jobs.length;
   }
 
-  async writeBatch(run, owner, entries) {
+  async processContact(runId, owner) {
+    const contact = await this.store.claimContact(runId, owner);
+    if (!contact) return false;
+    try {
+      let current = contact;
+      while (!current.logsDone && !this.shouldStop()) {
+        const run = await this.store.run();
+        const response = await this.api.source({ method: 'GET', url: '/objects', params: {
+          objectID: 4, range: this.o.pageSize, sort: 'id', sortDir: 'asc',
+          condition: JSON.stringify([
+            { field: { field: run.contactField }, op: '=', value: { value: current.sourceContactId } }, 'AND',
+            condition('>', current.lastLogId), 'AND', condition('<=', run.upperId), 'AND', ...selectedLogConditions(),
+          ]),
+        } });
+        if (String(response.account_id) !== run.sourceAccountId) throw new MigrationError('SOURCE_IDENTITY', 'Source account changed', { pause: true });
+        const rows = records(response);
+        assertSelectedLogs(rows);
+        const done = rows.length === 0;
+        const added = await this.store.enqueueContactPage(run, current, owner, rows, done);
+        current = await this.db.contactMigration.findUnique({ where: { id: current.id } });
+        this.logger.info('Contact log page queued', { sourceContactId: current.sourceContactId, fetched: rows.length, added,
+          lastLogId: String(current.lastLogId), done });
+      }
+      while (!this.shouldStop()) {
+        const count = await this.process(runId, owner, { sourceContactId: current.sourceContactId, deferContactFlags: true });
+        if (!count) break;
+        await this.store.heartbeatContact(current.id, owner);
+      }
+      if (this.shouldStop()) throw new MigrationError('STOPPED', 'Stopped while processing contact', { retry: true });
+      const counts = await this.db.activityJob.groupBy({ by: ['status'], where: {
+        runId, sourceContactId: current.sourceContactId, ...selectedJobWhere(),
+      },
+        _count: { _all: true } });
+      const state = Object.fromEntries(counts.map(row => [row.status, row._count._all]));
+      const waiting = (state.QUEUED || 0) + (state.RETRY_WAIT || 0) + (state.PROCESSING || 0) + (state.WRITING || 0);
+      if (waiting) {
+        await this.store.finishContact(current, owner, 'RETRY_WAIT', new MigrationError('LOGS_PENDING', `${waiting} log jobs are waiting`, { retry: true }));
+        return true;
+      }
+      if ((state.FAILED || 0) + (state.UNCERTAIN || 0)) {
+        await this.store.finishContact(current, owner, 'FAILED', new MigrationError('LOGS_FAILED',
+          `${state.FAILED || 0} failed and ${state.UNCERTAIN || 0} uncertain log jobs`));
+        return true;
+      }
+      await this.markContactProperties([current.hubspotContactId], {
+        ...(state.SUCCEEDED ? { [this.o.associatedProperty]: 'true' } : {}),
+        [this.o.completedProperty]: 'true',
+      });
+      await this.store.finishContact(current, owner, 'COMPLETED');
+      this.logger.info('Contact activity migration completed', { sourceContactId: current.sourceContactId,
+        hubspotContactId: current.hubspotContactId, activities: state.SUCCEEDED || 0 });
+      return true;
+    } catch (err) {
+      if (err.code === 'LEASE_LOST') throw err;
+      const status = err.retry || err.code === 'STOPPED' ? 'RETRY_WAIT' : 'FAILED';
+      await this.store.finishContact(contact, owner, status, err);
+      if (err.pause) await this.pause(runId, err);
+      return true;
+    }
+  }
+
+  async markContactProperties(contactIds, properties) {
+    const ids = [...new Set(contactIds.filter(Boolean).map(String))];
+    if (!ids.length) return 0;
+    const response = await this.api.target({
+      method: 'POST',
+      url: '/crm/v3/objects/contacts/batch/update',
+      data: { inputs: ids.map(id => ({ id, properties })) },
+    }, { write: true });
+    const updated = new Set((response.results || []).map(result => String(result.id)));
+    const missing = ids.filter(id => !updated.has(id));
+    if (response.errors?.length || missing.length) {
+      throw new MigrationError('CONTACT_FLAG_UPDATE_FAILED',
+        `HubSpot did not confirm ${missing.length || response.errors.length} contact flag update(s)`,
+        { correlationId: response.correlationId });
+    }
+    this.logger.info('HubSpot contacts marked', { properties: Object.keys(properties), contacts: ids.length });
+    return ids.length;
+  }
+
+  async markContactProperty(contactIds, property) { return this.markContactProperties(contactIds, { [property]: 'true' }); }
+
+  async markAssociatedContacts(contactIds) { return this.markContactProperty(contactIds, this.o.associatedProperty); }
+
+  async writeBatch(run, owner, entries, { markAssociation = true } = {}) {
     const runId = run.id;
     const jobs = entries.map(entry => entry.job);
     const startedAt = Date.now();
@@ -209,6 +301,19 @@ class Engine {
     for (const { job } of entries) {
       const outcome = outcomes.get(String(job.id));
       await this.store.finish(job, owner, outcome.status, outcome.error, outcome.activityId || null);
+    }
+    const associatedContactIds = entries
+      .filter(({ job }) => outcomes.get(String(job.id))?.status === 'SUCCEEDED')
+      .map(entry => entry.contactId);
+    if (markAssociation) {
+      try {
+        await this.markAssociatedContacts(associatedContactIds);
+      } catch (err) {
+        // Activity outcomes are saved first so a contact-property failure can
+        // never cause the successfully created activities to be duplicated.
+        await this.pause(runId, err);
+        throw err;
+      }
     }
     const counts = {};
     for (const result of outcomes.values()) counts[result.status] = (counts[result.status] || 0) + 1;
@@ -251,12 +356,20 @@ class Engine {
       await tx.jobAttempt.create({ data: { jobId: job.id, attempt: job.attempts, outcome: 'RECONCILED', finishedAt: new Date(),
         errorMessage: `Confirmed activity ${activityId} on saved contact` } });
     });
+    try {
+      await this.markAssociatedContacts([job.hubspotContactId]);
+    } catch (err) {
+      await this.pause(runId, err);
+      throw err;
+    }
+    await this.db.contactMigration.updateMany({ where: { runId, sourceContactId: job.sourceContactId,
+      status: { in: ['FAILED', 'RETRY_WAIT'] } }, data: { status: 'QUEUED', nextAttemptAt: new Date(),
+      errorCode: null, errorMessage: null, completedAt: null } });
     return { sourceLogId: String(sourceLogId), activityId, resolved: true };
   }
 
   async loop(role, owner, { once = false } = {}) {
     let run = await this.store.run();
-    let nextFollowAt = 0;
     let heartbeatFailure;
     let heartbeating = false;
     const timer = setInterval(async () => {
@@ -275,21 +388,10 @@ class Engine {
           await sleep(this.o.idleMs); continue;
         }
         try {
-          if (role !== 'worker' && this.o.followMs && run.readerDone && Date.now() >= nextFollowAt) {
-            nextFollowAt = Date.now() + this.o.followMs;
-            await this.follow(run.id, owner);
-          }
-          if (role !== 'reader') await this.store.recover(run.id);
+          await Promise.all([this.store.recover(run.id), this.store.recoverContacts(run.id)]);
           let worked = false;
-          if (role !== 'worker') {
-            try { worked = await this.ingest(run.id, owner); }
-            catch (err) {
-              // A source outage/budget wait must not stop processing queued jobs.
-              if (role === 'reader' || !err.retry) throw err;
-              this.logger.warn('Source reader deferred; queued jobs may continue', { runId: run.id, code: err.code });
-            }
-          }
-          if (role !== 'reader') worked = (await this.process(run.id, owner)) > 0 || worked;
+          if (!run.sourceContactsDone) worked = await this.syncSourceContacts(run.id, owner, { once: true });
+          worked = await this.processContact(run.id, owner) || worked;
           if (!worked && !once) await sleep(this.o.idleMs);
         } catch (err) {
           if (err.pause || ['SOURCE_API_ERROR', 'SOURCE_IDENTITY', 'TARGET_SCHEMA'].includes(err.code)) await this.pause(run.id, err);
@@ -306,33 +408,6 @@ class Engine {
     }
   }
 
-  async follow(runId, owner) {
-    if (!await this.store.acquireRunLease(runId, 'reader', owner)) return;
-    try {
-      const run = await this.store.run();
-      if (run.paused || !run.readerDone) return;
-      if (run.ingestionScope === 'csv') throw new Error('Continuous following requires an API migration run');
-      const response = await this.api.source({ method: 'GET', url: '/objects', params: {
-        objectID: 4, range: 1, sort: 'id', sortDir: 'desc',
-        condition: JSON.stringify(selectedLogConditions()),
-      } });
-      if (String(response.account_id) !== run.sourceAccountId) throw new MigrationError('SOURCE_IDENTITY', 'Source account changed', { pause: true });
-      const rows = records(response);
-      assertSelectedLogs(rows);
-      if (!rows.length) return;
-      if (!/^\d+$/.test(String(rows[0].id))) throw new Error('Source log has invalid ID');
-      const upperId = BigInt(rows[0].id);
-      if (upperId <= run.upperId) return;
-      await this.db.$transaction(async tx => {
-        const [locked] = await tx.$queryRaw`SELECT *, clock_timestamp() AS "now" FROM "MigrationRun" WHERE "id" = ${runId} FOR UPDATE`;
-        if (locked.readerOwner !== owner || locked.readerLeaseUntil <= locked.now) throw new MigrationError('LEASE_LOST', 'Reader lease changed');
-        if (!locked.paused && locked.readerDone && upperId > locked.upperId) {
-          await tx.migrationRun.update({ where: { id: runId }, data: { upperId, readerDone: false } });
-          this.logger.info('Source snapshot extended', { runId, upperId: String(upperId) });
-        }
-      });
-    } finally { await this.store.releaseRunLease(runId, 'reader', owner); }
-  }
 }
 
 module.exports = { Engine, buildNote, sourceMarker, batchOutcomes };

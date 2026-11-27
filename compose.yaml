@@ -40,6 +40,27 @@ services:
     networks:
       - migration
 
+  contact-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 90s
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://ontraport:${POSTGRES_PASSWORD}@db:5432/ontraport_migration?schema=public&connection_limit=3
+    command: ["sh", "-c", "npx prisma migrate deploy && node scripts/migrate_activities.js contact-worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+      - ./reports:/app/reports
+    networks:
+      - migration
+
 volumes:
   postgres_data:
 

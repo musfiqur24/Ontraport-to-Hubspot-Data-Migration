@@ -2,11 +2,20 @@
 
 ## Import contact logs into HubSpot
 
-For continuous hosting, follow the [Google Cloud Run deployment guide](docs/cloud-run-deployment.md).
+The API migration is contact-centric: one worker owns one Ontraport contact,
+fetches that contact's selected logs in ID order, creates and associates the
+HubSpot activities, and resumes from durable contact/log cursors after a
+restart. Only types `0` (Email), `1` (Task), `3` (Call Logged), `21` (Order
+Form), `22` (SMS), and `23` (SMS) are fetched. Types 21, 22, and 23 become
+HubSpot notes.
 
-The Prisma/PostgreSQL migration service supports millions of logs with durable jobs, separate batches for Emails, Calls, Tasks, Meetings, Communications and Notes, contact associations, shared rate budgets, failed-record history, selective retries and uncertain-write reconciliation. Payloads use [verified Ontraport field/type mappings](docs/contact-log-mapping.md). Winston records batch progress.
+Create HubSpot contact checkbox properties named `associated_with_activity`
+and `activity_migration_completed`. The latter is set only after every selected
+log for the contact succeeds.
 
-Follow the [pgAdmin setup and migration runbook](docs/activity-migration.md). Configure `.env` from `.env.example`, then:
+The Prisma/PostgreSQL migration service supports millions of logs with durable contact and activity jobs, contact associations, shared rate budgets, failed-record history, selective retries and uncertain-write reconciliation. Winston records batch progress.
+
+Configure `.env` from `.env.example`, then:
 
 ```bash
 npm ci
@@ -14,9 +23,9 @@ npm run db:generate
 npm run db:migrate
 npm run migration -- init
 npm run migration -- sync-contacts
-npm run migration -- reader --once
+npm run migration -- sync-source-contacts
 npm run migration -- dry-run
-npm run migration -- worker --once
+npm run migration -- contact-worker --once
 # Verify the pilot activities in HubSpot, then run continuously:
 npm run migration -- start
 ```
@@ -29,8 +38,6 @@ enable its authenticated Pause/Resume buttons. Docker Compose publishes this
 port only on server localhost; access it safely with an SSH tunnel instead of
 opening it in the instance firewall. Pausing and container stop/start operations
 resume from PostgreSQL cursors and durable queued jobs.
-
-For a small test using a CSV of contact emails/Ontraport IDs, follow the [CSV activity test guide](docs/csv-activity-test.md). Use `npm run test:csv-activities -- --file data/test-contacts.csv --dry-run` to preview, then the same command with `--write` to create the selected activities.
 
 A clean, production-ready Express.js service that connects to the **Ontraport REST API**, paginates through every record in any object type, and delivers a downloadable CSV file — both as a browser download and as a timestamped backup on disk.
 
