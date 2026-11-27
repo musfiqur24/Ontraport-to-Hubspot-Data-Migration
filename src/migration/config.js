@@ -19,8 +19,11 @@ function config(env = process.env) {
     appId: env.ONTRAPORT_APP_ID, apiKey: env.ONTRAPORT_API_KEY,
     token: env.HUBSPOT_ACCESS_TOKEN, property: env.HUBSPOT_CONTACT_ID_PROPERTY,
     contactField: env.ACTIVITY_CONTACT_FIELD || 'contact_id', dateField: env.ACTIVITY_DATE_FIELD || 'date',
+    // Ontraport returns at most 50 rows per request. A work batch may contain
+    // several source pages so the pipeline can feed HubSpot's 100-input batch API.
     pageSize: number(env, 'ACTIVITY_BATCH_SIZE', 50, 1, 50),
-    writeBatchSize: number(env, 'MIGRATION_WRITE_BATCH_SIZE', 50, 1, 100),
+    ingestBatchSize: number(env, 'MIGRATION_INGEST_BATCH_SIZE', 100, 1, 1000),
+    writeBatchSize: number(env, 'MIGRATION_WRITE_BATCH_SIZE', 100, 1, 100),
     sourceRpm: number(env, 'ACTIVITY_ONTRAPORT_RPM', 150, 1, 180),
     targetRps: number(env, 'ACTIVITY_HUBSPOT_RPS', 4, 1, 4),
     dailyBudget: number(env, 'MIGRATION_HUBSPOT_DAILY_BUDGET', 200000, 1, 10000000),

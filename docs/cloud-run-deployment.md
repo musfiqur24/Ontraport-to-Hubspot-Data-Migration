@@ -48,7 +48,7 @@ gcloud run jobs create activity-sync-admin \
   --service-account="$RUNTIME_ACCOUNT" \
   --set-cloudsql-instances="${PROJECT}:${REGION}:${INSTANCE}" \
   --set-secrets="DATABASE_URL=migration-database-url:latest,ONTRAPORT_APP_ID=ontraport-app-id:latest,ONTRAPORT_API_KEY=ontraport-api-key:latest,HUBSPOT_ACCESS_TOKEN=hubspot-access-token:latest" \
-  --set-env-vars="MIGRATION_NAME=contact-logs,MIGRATION_ACTIVITY_MODE=auto,HUBSPOT_ACTIVITY_API_VERSION=2026-09,HUBSPOT_CONTACT_ID_PROPERTY=contact_id,HUBSPOT_ACCOUNT_TIMEZONE=Asia/Dhaka" \
+  --set-env-vars="MIGRATION_NAME=contact-logs,MIGRATION_ACTIVITY_MODE=auto,HUBSPOT_ACTIVITY_API_VERSION=2026-09,HUBSPOT_CONTACT_ID_PROPERTY=contact_id,HUBSPOT_ACCOUNT_TIMEZONE=Asia/Dhaka,MIGRATION_INGEST_BATCH_SIZE=100,MIGRATION_WRITE_BATCH_SIZE=100" \
   --command=node --args=scripts/migrate_activities.js,init \
   --tasks=1 --parallelism=1 --max-retries=0 --task-timeout=86400s
 
@@ -84,9 +84,9 @@ gcloud run deploy activity-sync \
   --service-account="$RUNTIME_ACCOUNT" \
   --add-cloudsql-instances="${PROJECT}:${REGION}:${INSTANCE}" \
   --set-secrets="DATABASE_URL=migration-database-url:latest,ONTRAPORT_APP_ID=ontraport-app-id:latest,ONTRAPORT_API_KEY=ontraport-api-key:latest,HUBSPOT_ACCESS_TOKEN=hubspot-access-token:latest" \
-  --set-env-vars="MIGRATION_NAME=contact-logs,MIGRATION_ACTIVITY_MODE=auto,HUBSPOT_ACTIVITY_API_VERSION=2026-09,HUBSPOT_CONTACT_ID_PROPERTY=contact_id,HUBSPOT_ACCOUNT_TIMEZONE=Asia/Dhaka,MIGRATION_FOLLOW_SECONDS=60" \
+  --set-env-vars="MIGRATION_NAME=contact-logs,MIGRATION_ACTIVITY_MODE=auto,HUBSPOT_ACTIVITY_API_VERSION=2026-09,HUBSPOT_CONTACT_ID_PROPERTY=contact_id,HUBSPOT_ACCOUNT_TIMEZONE=Asia/Dhaka,MIGRATION_INGEST_BATCH_SIZE=100,MIGRATION_WRITE_BATCH_SIZE=100,MIGRATION_FOLLOW_SECONDS=60" \
   --port=8080 --cpu=1 --memory=1Gi \
-  --min=1 --max=1 --no-cpu-throttling \
+  --min=1 --max=1 --no-cpu-throttling 
   --no-allow-unauthenticated
 ```
 

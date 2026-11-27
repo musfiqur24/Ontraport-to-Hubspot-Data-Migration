@@ -38,7 +38,7 @@ ontraport_integration/
 ├── src/
 │   ├── server.js              # Express app + route handlers
 │   ├── ontraport.js           # API client (pagination, rate-limit, retry)
-│   └── csvHelper.js           # JSON → CSV conversion & file persistence
+│   └── csvStreamHelper.js     # Memory-safe streaming CSV generation
 ├── .env                       # Your credentials (never commit this)
 ├── .env.example               # Template to copy
 ├── package.json
@@ -77,6 +77,11 @@ The server starts at **http://localhost:3000** (override with `PORT=` in `.env`)
 | `GET` | `/api/objects` | List all Ontraport object types with their IDs |
 | `GET` | `/api/export/:objectId` | Export all records for the given object as CSV |
 | `GET` | `/api/export` | Same as above, defaults to `objectId=0` (Contacts) |
+
+For the mapped contact export, call `GET /api/export/0?part=1`, then parts 2
+and 3 (default 30,000 contacts per part). These requests can run asynchronously
+in the same server process; one shared scheduler keeps their combined Ontraport
+traffic below `EXPORT_ONTRAPORT_RPM`.
 
 ### Common Object IDs
 

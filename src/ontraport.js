@@ -11,14 +11,27 @@ const BASE_URL = 'https://api.ontraport.com/1';
 
 // ── Config from .env ──────────────────────────────────────────────────────────
 const PAGE_SIZE        = Math.min(parseInt(process.env.EXPORT_PAGE_SIZE,    10) || 50, 50);
-const CONCURRENCY      = Math.max(parseInt(process.env.EXPORT_CONCURRENCY,  10) || 5,  1);
+const CONCURRENCY      = Math.max(parseInt(process.env.EXPORT_CONCURRENCY,  10) || 3,  1);
 const MAX_ATTEMPTS     = parseInt(process.env.RETRY_MAX_ATTEMPTS,  10) || 5;
 const RETRY_BASE_DELAY = parseInt(process.env.RETRY_BASE_DELAY_MS, 10) || 1000;
+const REQUESTS_PER_MINUTE = Math.min(Math.max(parseInt(process.env.EXPORT_ONTRAPORT_RPM, 10) || 176, 1), 180);
 
 // Rate limit: ≤ 180 req/min
-const BATCH_DELAY_MS = Math.ceil((CONCURRENCY / 176) * 60_000);
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Shared by every simultaneous export in this process. Reservations are
+// serialized, while the actual HTTP requests can still overlap.
+let nextRequestAt = 0;
+let permitQueue = Promise.resolve();
+function acquirePermit() {
+  const reservation = permitQueue.then(async () => {
+    const wait = Math.max(0, nextRequestAt - Date.now());
+    if (wait) await sleep(wait);
+    nextRequestAt = Date.now() + Math.ceil(60_000 / REQUESTS_PER_MINUTE);
+  });
+  permitQueue = reservation.catch(() => {});
+  return reservation;
+}
 
 function buildClient() {
   const apiKey = process.env.ONTRAPORT_API_KEY;
@@ -33,29 +46,31 @@ function buildClient() {
       'Api-Appid':    appId,
       'Content-Type': 'application/json',
     },
-    timeout: 30_000,
+    timeout: 120_000,
   });
 }
 
 /**
- * Single GET with exponential-backoff retry on 429 / 5xx.
+ * Single GET with exponential-backoff retry on 429 / 5xx / Network timeouts.
  */
 async function getWithRetry(client, url, params = {}) {
   let attempt = 0;
   while (true) {
     attempt++;
     try {
+      await acquirePermit();
       const res = await client.get(url, { params });
       return res.data;
     } catch (err) {
-      const status      = err?.response?.status;
-      const isRetryable = status === 429 || (status >= 500 && status < 600);
+      const status       = err?.response?.status;
+      const isNetworkErr = !status || ['ECONNABORTED', 'ETIMEDOUT', 'ECONNRESET', 'ENOTFOUND'].includes(err.code) || /timeout/i.test(err.message) || /aborted/i.test(err.message);
+      const isRetryable  = status === 429 || (status >= 500 && status < 600) || isNetworkErr;
       if (!isRetryable || attempt >= MAX_ATTEMPTS) {
         const msg = err?.response?.data?.message || err.message;
         throw new Error(`Ontraport API error (HTTP ${status ?? 'N/A'}): ${msg}`);
       }
       const backoff = RETRY_BASE_DELAY * Math.pow(2, attempt - 1);
-      logger.warn(`Ontraport HTTP ${status} on attempt ${attempt}/${MAX_ATTEMPTS}. Waiting ${backoff}ms before retry...`);
+      logger.warn(`Ontraport ${status ? `HTTP ${status}` : err.code || err.message} on attempt ${attempt}/${MAX_ATTEMPTS}. Waiting ${backoff}ms before retry...`);
       await sleep(backoff);
     }
   }
@@ -126,7 +141,7 @@ async function fetchPage(client, objectId, start) {
     return extractRecords(body?.data);
   } catch (err) {
     logger.error(`Page start=${start} for objectId=${objectId} failed: ${err.message}`);
-    return [];
+    throw err;
   }
 }
 
@@ -209,7 +224,6 @@ async function fetchAllRecordsStream(objectId, {
 
     if (onProgress) onProgress(totalFetched);
 
-    if (!done && totalFetched < maxRecords) await sleep(BATCH_DELAY_MS);
   }
 
   const totalSec = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -289,11 +303,36 @@ async function fetchFieldMeta(objectId) {
       const rowArr = Array.isArray(row) ? row : [row];
       for (const f of rowArr) {
         if (!f || !f.field) continue;
+        // Ontraport sometimes returns options as an object, an array of
+        // {value,label}, or a JSON string (occasionally double encoded).
+        let rawOptions = f.options ?? null;
+        for (let i = 0; i < 2 && typeof rawOptions === 'string'; i++) {
+          try { rawOptions = JSON.parse(rawOptions); } catch (_) { break; }
+        }
+        let options = null;
+        if (Array.isArray(rawOptions)) {
+          options = {};
+          for (const item of rawOptions) {
+            if (!item || item.value === undefined) continue;
+            options[String(item.value)] = String(item.label ?? item.name ?? item.value);
+          }
+        } else if (rawOptions && typeof rawOptions === 'object') {
+          options = {};
+          for (const [value, option] of Object.entries(rawOptions)) {
+            options[String(value)] = String(
+              option && typeof option === 'object'
+                ? (option.label ?? option.name ?? option.text ?? option.value ?? value)
+                : option
+            );
+          }
+        }
+
         fields.push({
           field:   f.field,
           alias:   (f.alias && String(f.alias).trim()) ? String(f.alias).trim() : f.field,
           type:    f.type  ?? '',
           section: sectionName,
+          ...(options && Object.keys(options).length ? { options } : {}),
         });
       }
     }

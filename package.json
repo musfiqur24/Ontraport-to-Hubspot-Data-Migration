@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
+    "export:contacts": "node scripts/export_contacts.js",
     "import:activities": "node scripts/migrate_activities.js",
     "migration": "node scripts/migrate_activities.js",
     "export:activity-map": "node scripts/export_activity_mapping.js",

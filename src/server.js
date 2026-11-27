@@ -242,6 +242,7 @@ app.get('/api/build-field-map/:objectId', async (req, res) => {
         alias:   f.alias || f.field,
         section: f.section || 'General Information',
         type:    f.type || '',
+        ...(f.options ? { options: f.options } : {}),
       };
     }
     fs.writeFileSync(mapPath, JSON.stringify(newMap, null, 2), 'utf8');
@@ -315,6 +316,7 @@ app.get(['/api/export', '/api/export/:objectId'], async (req, res) => {
             alias:   f.alias || f.field,
             section: f.section || 'General Information',
             type:    f.type || '',
+            ...(f.options ? { options: f.options } : {}),
           };
         }
         fs.writeFileSync(path.join(FIELD_MAPS_DIR, `${objectId}.json`), JSON.stringify(richMap, null, 2), 'utf8');

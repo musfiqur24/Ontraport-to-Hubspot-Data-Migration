@@ -104,13 +104,25 @@ class Engine {
         this.backlogCheckedAt = Date.now();
       }
       if (this.backlog >= this.o.queueLimit) return false;
-      const response = await this.api.source({ method: 'GET', url: '/objects', params: {
-        objectID: 4, range: this.o.pageSize, sort: 'id', sortDir: 'asc',
-        condition: JSON.stringify([condition('>', run.lastFetchedId), 'AND', condition('<=', run.upperId), 'AND', ...selectedLogConditions()]),
-      } });
-      if (String(response.account_id) !== run.sourceAccountId) throw new MigrationError('SOURCE_IDENTITY', 'Source account changed', { pause: true });
-      const rows = records(response);
-      assertSelectedLogs(rows);
+      // Build one bounded work unit from multiple Ontraport pages. Pages remain
+      // sequential because each page advances an ID cursor; API calls themselves
+      // are paced by the shared database-backed rate limiter.
+      const rows = [];
+      let cursor = run.lastFetchedId;
+      while (rows.length < this.o.ingestBatchSize) {
+        const range = Math.min(this.o.pageSize, this.o.ingestBatchSize - rows.length);
+        const response = await this.api.source({ method: 'GET', url: '/objects', params: {
+          objectID: 4, range, sort: 'id', sortDir: 'asc',
+          condition: JSON.stringify([condition('>', cursor), 'AND', condition('<=', run.upperId), 'AND', ...selectedLogConditions()]),
+        } });
+        if (String(response.account_id) !== run.sourceAccountId) throw new MigrationError('SOURCE_IDENTITY', 'Source account changed', { pause: true });
+        const page = records(response);
+        assertSelectedLogs(page);
+        if (!page.length) break;
+        rows.push(...page);
+        cursor = BigInt(page.at(-1).id);
+        if (page.length < range) break;
+      }
       const added = await this.store.enqueue(run, owner, rows);
       this.backlog += added;
       this.logger.info('Source batch queued', { runId, fetched: rows.length, added, lastFetchedId: String(rows.at(-1)?.id || run.lastFetchedId), readerDone: !rows.length });

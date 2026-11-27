@@ -168,6 +168,7 @@ function formatCellValue(fieldKey, rawVal, fieldInfo) {
   const type = fieldInfo ? fieldInfo.type : '';
   const options = (fieldInfo && fieldInfo.options) ? fieldInfo.options : null;
   const strVal = String(rawVal).trim();
+  const normalized = strVal.toLowerCase();
 
   // 1. Contact Tags (contact_cat)
   if (fieldKey === 'contact_cat') {
@@ -212,33 +213,25 @@ function formatCellValue(fieldKey, rawVal, fieldInfo) {
     return labels.join('; ');
   }
 
-  // 4. Single Checkbox (type: 'check')
-  if (type === 'check') {
-    if (strVal === '1' || strVal.toLowerCase() === 'true' || strVal.toLowerCase() === 'yes') {
-      return 'Yes';
-    }
-    if (strVal === '0' || strVal.toLowerCase() === 'false' || strVal.toLowerCase() === 'no') {
-      return 'No';
-    }
-    return strVal;
-  }
-
-  // 5. Ontraport subscription status fields
+  // 4. Ontraport subscription status fields (also reported as checkboxes).
   if (fieldKey === 'bulk_mail') {
-    const statusMap = {
-      '1': 'Subscribed',
-      '0': 'Unsubscribed',
-      '2': 'Double Opt-in',
-      '-2': 'Hard Bounce'
-    };
+    const statusMap = { '1': 'Subscribed', '0': 'Unsubscribed', '2': 'Double Opt-in', '-2': 'Hard Bounce' };
     return statusMap[strVal] || strVal;
   }
   if (fieldKey === 'bulk_sms') {
-    const smsMap = {
-      '1': 'Subscribed',
-      '0': 'Unsubscribed'
-    };
+    const smsMap = { '1': 'Subscribed', '0': 'Unsubscribed' };
     return smsMap[strVal] || strVal;
+  }
+
+  // 5. Single Checkbox / Boolean
+  if (type === 'check' || type === 'boolean' || type === 'bool') {
+    if (strVal === '1' || normalized === 'true' || normalized === 'yes' || normalized === 'on') {
+      return 'Yes';
+    }
+    if (strVal === '0' || normalized === 'false' || normalized === 'no' || normalized === 'off') {
+      return 'No';
+    }
+    return strVal;
   }
 
   return rawVal;
