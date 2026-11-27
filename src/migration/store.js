@@ -123,7 +123,7 @@ class Store {
       status, errorCode: error ? String(error.code || 'INTERNAL').slice(0, 200) : null,
       errorMessage: error ? String(error.message || error).slice(0, 4000) : null,
       nextAttemptAt: status === 'RETRY_WAIT' ? new Date(Date.now() + Math.max(error?.retryMs || 0, 5000)) : new Date(),
-      completedAt: ['COMPLETED', 'FAILED', 'NO_HUBSPOT_CONTACT'].includes(status) ? new Date() : null,
+      completedAt: ['COMPLETED', 'FAILED'].includes(status) ? new Date() : null,
       leaseOwner: null, leaseUntil: null,
     } });
     if (changed.count !== 1) throw new MigrationError('LEASE_LOST', 'Contact ownership lost while saving outcome');

@@ -3,9 +3,11 @@
 ## Import contact logs into HubSpot
 
 The API migration is contact-centric: one worker owns one Ontraport contact,
-fetches that contact's selected logs in ID order, creates and associates the
-HubSpot activities, and resumes from durable contact/log cursors after a
-restart. Only types `0` (Email), `1` (Task), `3` (Call Logged), `21` (Order
+searches HubSpot by the custom `contact_id`, and creates a missing HubSpot
+contact from the Ontraport contact's standard fields before doing any activity
+work. It then fetches that contact's selected logs in ID order, creates and
+associates the HubSpot activities, and resumes from durable contact/log cursors
+after a restart. Only types `0` (Email), `1` (Task), `3` (Call Logged), `21` (Order
 Form), `22` (SMS), and `23` (SMS) are fetched. Types 21, 22, and 23 become
 HubSpot notes.
 

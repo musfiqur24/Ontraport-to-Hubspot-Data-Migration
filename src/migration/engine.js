@@ -6,6 +6,21 @@ const { selectedLogConditions, assertSelectedLogs, selectedJobWhere } = require(
 const { MigrationError, sleep } = require('./api');
 const { buildNote, buildActivity, activityTypeFor, sourceMarker, activityPath, matchesSource, reconciliationProperties } = require('./payload');
 const condition = (op, value) => ({ field: { field: 'id' }, op, value: { value: String(value) } });
+const contactCreateFields = ['id', 'firstname', 'lastname', 'email', 'f1834', 'sms_number', 'title',
+  'address', 'address2', 'city', 'state', 'zip', 'country', 'website'];
+
+function hubspotContactProperties(run, row) {
+  const value = key => String(row[key] ?? '').trim();
+  const properties = { [run.contactProperty]: String(row.id) };
+  const mapped = {
+    firstname: value('firstname'), lastname: value('lastname'), email: value('email'),
+    phone: value('f1834') || value('sms_number'), jobtitle: value('title'),
+    address: [value('address'), value('address2')].filter(Boolean).join(', '),
+    city: value('city'), state: value('state'), zip: value('zip'), country: value('country'), website: value('website'),
+  };
+  for (const [key, fieldValue] of Object.entries(mapped)) if (fieldValue) properties[key] = fieldValue;
+  return properties;
+}
 
 // Match by trace or the exact source prefix; NEVER assume batch response order.
 function batchOutcomes(run, entries, response) {
@@ -115,10 +130,9 @@ class Engine {
         const queue = sourceIds.map(sourceContactId => {
           const link = mapped.get(sourceContactId);
           return { runId, sourceContactId, hubspotContactId: link?.count === 1 ? link.hubspotContactId : null,
-            status: link?.count === 1 ? 'QUEUED' : link?.count ? 'FAILED' : 'NO_HUBSPOT_CONTACT',
-            errorCode: link?.count ? 'DUPLICATE_CONTACT' : link ? null : 'CONTACT_NOT_FOUND',
-            errorMessage: link?.count ? `Expected one mapped HubSpot contact; found ${link.count}`
-              : 'No HubSpot contact has this Ontraport contact_id' };
+            status: link?.count > 1 ? 'FAILED' : 'QUEUED',
+            errorCode: link?.count > 1 ? 'DUPLICATE_CONTACT' : null,
+            errorMessage: link?.count > 1 ? `Expected one mapped HubSpot contact; found ${link.count}` : null };
         });
         const next = page.at(-1)?.id ? String(page.at(-1).id) : cursor;
         await this.db.$transaction(async tx => {
@@ -135,6 +149,54 @@ class Engine {
       } while (!this.shouldStop());
       return added > 0;
     } finally { await this.store.releaseRunLease(runId, 'reader', owner); }
+  }
+
+  async searchHubSpotContact(run, sourceContactId) {
+    const result = await this.api.target({ method: 'POST', url: '/crm/v3/objects/contacts/search', data: {
+      filterGroups: [{ filters: [{ propertyName: run.contactProperty, operator: 'EQ', value: sourceContactId }] }],
+      properties: [run.contactProperty], limit: 100,
+    } });
+    if (!Array.isArray(result.results)) throw new MigrationError('TARGET_SCHEMA', 'Unexpected HubSpot contact search response', { pause: true });
+    if (result.results.length > 1) throw new MigrationError('DUPLICATE_CONTACT',
+      `Found ${result.results.length} HubSpot contacts with ${run.contactProperty}=${sourceContactId}`);
+    return result.results[0] ? String(result.results[0].id) : null;
+  }
+
+  async resolveOrCreateContact(run, contact, owner) {
+    if (contact.hubspotContactId) return contact;
+    let hubspotContactId = await this.searchHubSpotContact(run, contact.sourceContactId);
+    if (!hubspotContactId) {
+      const source = await this.api.source({ method: 'GET', url: '/objects', params: {
+        objectID: 0, range: 1, listFields: contactCreateFields.join(','),
+        condition: JSON.stringify([condition('=', contact.sourceContactId)]),
+      } });
+      if (String(source.account_id) !== run.sourceAccountId) throw new MigrationError('SOURCE_IDENTITY', 'Source account changed', { pause: true });
+      const rows = records(source);
+      if (rows.length !== 1 || String(rows[0].id) !== contact.sourceContactId) {
+        throw new MigrationError('SOURCE_CONTACT_NOT_FOUND', `Ontraport contact ${contact.sourceContactId} was not found`);
+      }
+      try {
+        const created = await this.api.target({ method: 'POST', url: '/crm/v3/objects/contacts',
+          data: { properties: hubspotContactProperties(run, rows[0]) } }, { write: true });
+        if (!created?.id) throw new MigrationError('TARGET_SCHEMA', 'HubSpot contact create returned no ID', { pause: true });
+        hubspotContactId = String(created.id);
+        this.logger.info('Missing HubSpot contact created', { sourceContactId: contact.sourceContactId, hubspotContactId });
+      } catch (err) {
+        // A timed-out create may have committed. Search by the durable custom
+        // contact ID before allowing the contact job to retry.
+        const found = await this.searchHubSpotContact(run, contact.sourceContactId).catch(() => null);
+        if (!found) throw err;
+        hubspotContactId = found;
+      }
+    }
+    await this.db.$transaction(async tx => {
+      const changed = await tx.contactMigration.updateMany({ where: { id: contact.id, leaseOwner: owner, status: 'PROCESSING' },
+        data: { hubspotContactId, errorCode: null, errorMessage: null } });
+      if (changed.count !== 1) throw new MigrationError('LEASE_LOST', 'Contact ownership changed while saving HubSpot contact');
+      await tx.contactLink.createMany({ data: [{ runId: run.id, generation: run.activeMapGeneration,
+        sourceContactId: contact.sourceContactId, hubspotContactId }], skipDuplicates: true });
+    });
+    return this.db.contactMigration.findUnique({ where: { id: contact.id } });
   }
 
   async process(runId, owner, { dryRun = false, sourceLogIds = null, sourceContactId = null, deferContactFlags = false } = {}) {
@@ -187,7 +249,8 @@ class Engine {
     const contact = await this.store.claimContact(runId, owner);
     if (!contact) return false;
     try {
-      let current = contact;
+      const run = await this.store.run();
+      let current = await this.resolveOrCreateContact(run, contact, owner);
       while (!current.logsDone && !this.shouldStop()) {
         const run = await this.store.run();
         const response = await this.api.source({ method: 'GET', url: '/objects', params: {
@@ -410,4 +473,4 @@ class Engine {
 
 }
 
-module.exports = { Engine, buildNote, sourceMarker, batchOutcomes };
+module.exports = { Engine, buildNote, sourceMarker, batchOutcomes, hubspotContactProperties };
