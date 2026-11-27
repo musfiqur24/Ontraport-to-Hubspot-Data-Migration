@@ -54,7 +54,7 @@ function errorFromResponse(err, service, write) {
 class Api {
   constructor(db, o, logger, { transport, shouldStop = () => false } = {}) {
     this.db = db; this.o = o; this.logger = logger; this.shouldStop = shouldStop;
-    this.transport = transport || axios.create({ timeout: 30000 });
+    this.transport = transport || axios.create({ timeout: o.apiTimeoutMs });
     this.sourceAccountId = null; this.portalId = null;
   }
 

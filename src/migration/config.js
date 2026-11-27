@@ -27,6 +27,7 @@ function config(env = process.env) {
     writeBatchSize: number(env, 'MIGRATION_WRITE_BATCH_SIZE', 100, 1, 100),
     sourceRpm: number(env, 'ACTIVITY_ONTRAPORT_RPM', 150, 1, 180),
     targetRps: number(env, 'ACTIVITY_HUBSPOT_RPS', 4, 1, 4),
+    apiTimeoutMs: number(env, 'MIGRATION_API_TIMEOUT_SECONDS', 120, 10, 600) * 1000,
     dailyBudget: number(env, 'MIGRATION_HUBSPOT_DAILY_BUDGET', 200000, 1, 10000000),
     timezone,
     maxAttempts: number(env, 'MIGRATION_MAX_ATTEMPTS', 8, 1, 100),
