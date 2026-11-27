@@ -95,7 +95,7 @@ function buildActivity(run, job, contactId) {
     if (status) properties.hs_call_status = status;
     if (direction) properties.hs_call_direction = direction;
   } else if (type === 'tasks') {
-    const status = lookup({ '2': 'NOT_STARTED', '3': 'COMPLETED', '8': 'NOT_STARTED', '9': 'NOT_STARTED' }, String(row.status));
+    const status = lookup({ '2': 'NOT_STARTED', '3': 'COMPLETED', '4': 'DEFERRED', '8': 'NOT_STARTED', '9': 'NOT_STARTED' }, String(row.status));
     if (!status) throw new MigrationError('UNMAPPED_TASK_STATUS', 'Task status has no verified HubSpot equivalent; review rather than invent completion');
     properties.hs_task_subject = row.topic || 'Ontraport task';
     properties.hs_task_status = status;

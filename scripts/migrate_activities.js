@@ -160,7 +160,7 @@ async function main(argv = process.argv.slice(2)) {
       const requeued = await store.requeue(run.id, { logId: options['log-id'], errorCode: options['error-code'],
         reason: options.reason, absent: command === 'resolve-absent' });
       const contactsRequeued = await db.$executeRaw`UPDATE "ContactMigration" c
-        SET "status" = 'QUEUED', "nextAttemptAt" = clock_timestamp(), "errorCode" = NULL,
+        SET "status" = 'QUEUED', "nextAttemptAt" = TIMESTAMPTZ '1970-01-01 00:00:00+00', "errorCode" = NULL,
           "errorMessage" = NULL, "completedAt" = NULL, "updatedAt" = clock_timestamp()
         WHERE c."runId" = ${run.id} AND c."status" IN ('FAILED', 'RETRY_WAIT')
           AND EXISTS (SELECT 1 FROM "ActivityJob" j WHERE j."runId" = c."runId"
