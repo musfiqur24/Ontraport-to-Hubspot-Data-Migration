@@ -26,9 +26,12 @@ services:
       - .env
     environment:
       NODE_ENV: production
+      # Recycle the worker every five hours to return Node memory to Linux.
+      PROCESS_RECYCLE_SECONDS: ${PROCESS_RECYCLE_SECONDS:-18000}
+      PROCESS_RECYCLE_GRACE_SECONDS: ${PROCESS_RECYCLE_GRACE_SECONDS:-120}
       DATABASE_URL: postgresql://ontraport:${POSTGRES_PASSWORD}@db:5432/ontraport_migration?schema=public&connection_limit=5
       MIGRATION_HEALTH_HOST: 0.0.0.0
-    command: ["sh", "-c", "npx prisma migrate deploy && node scripts/migrate_activities.js start"]
+    command: ["sh", "-c", "npx prisma migrate deploy && exec sh scripts/run_with_recycle.sh node scripts/migrate_activities.js start"]
     depends_on:
       db:
         condition: service_healthy
@@ -50,8 +53,10 @@ services:
       - .env
     environment:
       NODE_ENV: production
+      PROCESS_RECYCLE_SECONDS: ${PROCESS_RECYCLE_SECONDS:-18000}
+      PROCESS_RECYCLE_GRACE_SECONDS: ${PROCESS_RECYCLE_GRACE_SECONDS:-120}
       DATABASE_URL: postgresql://ontraport:${POSTGRES_PASSWORD}@db:5432/ontraport_migration?schema=public&connection_limit=3
-    command: ["sh", "-c", "npx prisma migrate deploy && node scripts/migrate_activities.js contact-worker"]
+    command: ["sh", "-c", "npx prisma migrate deploy && exec sh scripts/run_with_recycle.sh node scripts/migrate_activities.js contact-worker"]
     depends_on:
       db:
         condition: service_healthy

@@ -34,6 +34,22 @@ npm run migration -- start
 
 Inspect progress using `npm run migration -- status`, errors using `npm run migration -- errors`, and one record using `npm run migration -- job --log-id 123456`. Run `npm run migration -- help` for recovery commands. The `import:activities` alias now uses this database service. Existing CSV export endpoints continue to work.
 
+### Worker memory recycling
+
+Docker workers are gracefully recycled every five hours by default. The worker
+receives `SIGTERM`, releases its durable migration leases, and Docker Compose's
+`restart: unless-stopped` policy starts a fresh process. Configure the interval
+and shutdown allowance in `.env` (values are seconds):
+
+```dotenv
+PROCESS_RECYCLE_SECONDS=18000
+PROCESS_RECYCLE_GRACE_SECONDS=120
+```
+
+This returns Node.js process memory to Linux; it does not clear Linux's healthy
+filesystem cache. On an EC2 instance that is already invoking the OOM killer,
+temporarily stop the workers or resize the instance before redeploying.
+
 When the continuous `start` command is running, a live dashboard is available on
 the configured health port (default `3001`). Set `MIGRATION_CONTROL_TOKEN` to
 enable its authenticated Pause/Resume buttons. Docker Compose publishes this
