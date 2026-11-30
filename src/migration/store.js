@@ -146,12 +146,32 @@ class Store {
       const changed = await tx.activityJob.updateMany({ where: { id: job.id, leaseOwner: owner, status: { in: ['PROCESSING', 'WRITING'] } }, data: {
         status, ...details, ...extra, hubspotActivityId: activityId, completedAt: terminal.has(status) ? new Date() : null,
         leaseOwner: null, leaseUntil: null,
+        // A successful job is never processed again. Retain its identifiers and
+        // audit history, but discard the potentially large source response.
+        ...(status === 'SUCCEEDED' ? { payload: {} } : {}),
       } });
       if (changed.count !== 1) throw new MigrationError('LEASE_LOST', 'Job ownership lost while saving outcome');
       await tx.jobAttempt.updateMany({ where: { jobId: job.id, attempt: job.attempts, finishedAt: null },
         data: { outcome: status, ...details, finishedAt: new Date() } });
       if (status === 'SUCCEEDED') await tx.migrationRun.update({ where: { id: job.runId }, data: { lastSuccessAt: new Date() } });
     });
+  }
+
+  async cleanupSucceededPayloads(batchSize = 2000) {
+    return this.db.$executeRaw`
+      WITH batch AS (
+        SELECT "id"
+        FROM "ActivityJob"
+        WHERE "status" = 'SUCCEEDED'
+          AND "payload" IS DISTINCT FROM '{}'::jsonb
+        ORDER BY "id"
+        LIMIT ${batchSize}
+        FOR UPDATE SKIP LOCKED
+      )
+      UPDATE "ActivityJob" AS job
+      SET "payload" = '{}'::jsonb, "updatedAt" = clock_timestamp()
+      FROM batch
+      WHERE job."id" = batch."id"`;
   }
 
   async recover(runId, sourceLogIds = null) {

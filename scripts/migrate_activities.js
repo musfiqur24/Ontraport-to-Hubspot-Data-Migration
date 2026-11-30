@@ -32,6 +32,8 @@ mark-associated-contacts    Backfill the contact flag for all successful jobs
 refresh-log --log-id ID --reason TEXT  Refresh a FAILED job's source payload
 enrich-log --log-id ID --file PATH --reason TEXT  Add verified channel/timing fields to a FAILED job
 resolve-absent --log-id ID --confirmed-absent --reason TEXT
+cleanup-succeeded-payloads [--batch-size N]
+                           Remove stored source payloads from successful jobs
 pause                      Stop new fetches/claims/writes after in-flight requests
 resume                     Resume after correcting the cause of a pause
 
@@ -42,7 +44,7 @@ function args(argv) {
   const [command = 'help', ...rest] = argv;
   const options = {};
   const flags = new Set(['once', 'confirmed-absent']);
-  const values = new Set(['log-id', 'contact-id', 'error-code', 'reason', 'status', 'after', 'limit', 'out', 'file']);
+  const values = new Set(['log-id', 'contact-id', 'error-code', 'reason', 'status', 'after', 'limit', 'out', 'file', 'batch-size']);
   for (let i = 0; i < rest.length; i++) {
     if (!rest[i].startsWith('--')) throw new Error(`Unexpected argument ${rest[i]}`);
     const name = rest[i].slice(2);
@@ -113,7 +115,8 @@ async function main(argv = process.argv.slice(2)) {
   const { command, options } = args(argv);
   if (command === 'help' || command === '--help') { process.stdout.write(HELP + '\n'); return; }
   const allowed = new Set(['init', 'sync-contacts', 'sync-source-contacts', 'start', 'contact-worker', 'dry-run', 'status', 'job', 'errors', 'export-errors',
-    'retry', 'retry-contact', 'reconcile', 'mark-associated-contacts', 'refresh-log', 'enrich-log', 'resolve-absent', 'pause', 'resume']);
+    'retry', 'retry-contact', 'reconcile', 'mark-associated-contacts', 'refresh-log', 'enrich-log', 'resolve-absent',
+    'cleanup-succeeded-payloads', 'pause', 'resume']);
   if (!allowed.has(command)) throw new Error(`Unknown command ${command}. Run npm run migration -- help`);
   const o = config();
   const db = new PrismaClient({ errorFormat: 'minimal' });
@@ -137,6 +140,21 @@ async function main(argv = process.argv.slice(2)) {
       requireApi(o); run = await engine.verify();
     }
     if (command === 'status') { print(await summary(db, run)); return; }
+    if (command === 'cleanup-succeeded-payloads') {
+      const batchSize = Number(options['batch-size'] || 2000);
+      if (!Number.isInteger(batchSize) || batchSize < 100 || batchSize > 10000) {
+        throw new Error('--batch-size must be an integer from 100 to 10000');
+      }
+      let cleaned = 0;
+      for (;;) {
+        const count = await store.cleanupSucceededPayloads(batchSize);
+        cleaned += count;
+        if (count === 0) break;
+        if (cleaned % (batchSize * 10) === 0 || count < batchSize) print({ cleaned });
+      }
+      print({ cleaned, payload: {}, next: 'Run VACUUM (FULL, ANALYZE) on ActivityJob while workers are stopped' });
+      return;
+    }
     if (command === 'pause' || command === 'resume') {
       print(await db.migrationRun.update({ where: { id: run.id }, data: { paused: command === 'pause',
         haltReason: command === 'pause' ? 'Operator paused migration' : null } })); return;

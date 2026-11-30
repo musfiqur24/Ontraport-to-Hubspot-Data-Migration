@@ -414,7 +414,8 @@ class Engine {
     const activityId = [...found][0];
     await this.db.$transaction(async tx => {
       const changed = await tx.activityJob.updateMany({ where: { id: job.id, status: 'UNCERTAIN' }, data: { status: 'SUCCEEDED',
-        hubspotActivityId: activityId, completedAt: new Date(), errorCode: null, errorMessage: null, httpStatus: null, correlationId: null } });
+        hubspotActivityId: activityId, payload: {}, completedAt: new Date(), errorCode: null, errorMessage: null,
+        httpStatus: null, correlationId: null } });
       if (changed.count !== 1) throw new Error('Job status changed during reconciliation');
       await tx.jobAttempt.create({ data: { jobId: job.id, attempt: job.attempts, outcome: 'RECONCILED', finishedAt: new Date(),
         errorMessage: `Confirmed activity ${activityId} on saved contact` } });
