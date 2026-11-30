@@ -147,6 +147,10 @@ async function main(argv = process.argv.slice(2)) {
       }
       let cleaned = 0;
       for (;;) {
+        if (stopping) {
+          print({ cleaned, stopped: true, message: 'Cleanup stopped safely between batches; rerun the command to resume' });
+          return;
+        }
         const count = await store.cleanupSucceededPayloads(batchSize);
         cleaned += count;
         if (count === 0) break;
