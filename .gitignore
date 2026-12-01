@@ -26,6 +26,9 @@ reports/*
 !reports/.gitkeep
 *.dump
 
+# Local HubSpot property export generator
+scripts/export_hubspot_contact_properties.js
+
 # Certificates & Secrets
 *.pem
 *.key
