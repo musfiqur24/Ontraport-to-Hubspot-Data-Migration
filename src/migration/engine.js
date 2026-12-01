@@ -6,14 +6,25 @@ const { selectedLogConditions, assertSelectedLogs, selectedJobWhere } = require(
 const { MigrationError, sleep } = require('./api');
 const { buildNote, buildActivity, activityTypeFor, sourceMarker, activityPath, matchesSource, reconciliationProperties } = require('./payload');
 const condition = (op, value) => ({ field: { field: 'id' }, op, value: { value: String(value) } });
-const contactCreateFields = ['id', 'firstname', 'lastname', 'email', 'f1834', 'sms_number', 'title',
+const contactCreateFields = ['id', 'fn', 'firstname', 'lastname', 'email', 'f1834', 'sms_number', 'title',
   'address', 'address2', 'city', 'state', 'zip', 'country', 'website'];
 
 function hubspotContactProperties(run, row) {
   const value = key => String(row[key] ?? '').trim();
   const properties = { [run.contactProperty]: String(row.id) };
+  let firstname = value('firstname');
+  let lastname = value('lastname');
+
+  // Older Ontraport contacts may only have the combined `fn` (Name) field.
+  // HubSpot displays a contact name from firstname/lastname, so split `fn`
+  // only when both dedicated name fields are empty.
+  if (!firstname && !lastname) {
+    const nameParts = value('fn').split(/\s+/).filter(Boolean);
+    firstname = nameParts.shift() || '';
+    lastname = nameParts.join(' ');
+  }
   const mapped = {
-    firstname: value('firstname'), lastname: value('lastname'), email: value('email'),
+    firstname, lastname, email: value('email'),
     phone: value('f1834') || value('sms_number'), jobtitle: value('title'),
     address: [value('address'), value('address2')].filter(Boolean).join(', '),
     city: value('city'), state: value('state'), zip: value('zip'), country: value('country'), website: value('website'),
@@ -176,8 +187,13 @@ class Engine {
         throw new MigrationError('SOURCE_CONTACT_NOT_FOUND', `Ontraport contact ${contact.sourceContactId} was not found`);
       }
       try {
+        const properties = hubspotContactProperties(run, rows[0]);
+        if (!properties.firstname && !properties.lastname) {
+          throw new MigrationError('SOURCE_CONTACT_NAME_MISSING',
+            `Ontraport contact ${contact.sourceContactId} has no fn, firstname, or lastname`);
+        }
         const created = await this.api.target({ method: 'POST', url: '/crm/v3/objects/contacts',
-          data: { properties: hubspotContactProperties(run, rows[0]) } }, { write: true });
+          data: { properties } }, { write: true });
         if (!created?.id) throw new MigrationError('TARGET_SCHEMA', 'HubSpot contact create returned no ID', { pause: true });
         hubspotContactId = String(created.id);
         this.logger.info('Missing HubSpot contact created', { sourceContactId: contact.sourceContactId, hubspotContactId });
