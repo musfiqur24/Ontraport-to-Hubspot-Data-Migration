@@ -12,6 +12,7 @@
  *   node scripts/export_contacts.js --part 2         # Part 2 (30,000 to 60,000)
  *   node scripts/export_contacts.js --part 3         # Part 3 (60,000 to 90,000+)
  *   node scripts/export_contacts.js --all            # All contacts
+ *   node scripts/export_contacts.js --all --batches 3 # All contacts in exactly 3 files
  */
 
 require('dotenv').config();
@@ -25,6 +26,7 @@ async function main() {
   const args = process.argv.slice(2);
   let requestedPart = 1;
   let isAll = false;
+  let batches = null;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--part' && args[i + 1]) {
@@ -32,8 +34,14 @@ async function main() {
       i++;
     } else if (args[i] === '--all') {
       isAll = true;
+    } else if (args[i] === '--batches') {
+      batches = Number(args[++i]);
+      if (!Number.isInteger(batches) || batches < 1) {
+        throw new Error('--batches must be a positive integer');
+      }
     }
   }
+  if (batches !== null && !isAll) throw new Error('--batches requires --all');
 
   const objectId = 0;
   console.log('\n======================================================');
@@ -46,7 +54,7 @@ async function main() {
 
   let offsetStart = 0;
   let maxRecords = isAll ? totalCount : DEFAULT_PART_SIZE;
-  let numParts = Math.ceil(totalCount / DEFAULT_PART_SIZE);
+  let numParts = batches ?? Math.ceil(totalCount / DEFAULT_PART_SIZE);
 
   if (!isAll) {
     offsetStart = (requestedPart - 1) * DEFAULT_PART_SIZE;
