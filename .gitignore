@@ -18,8 +18,7 @@ yarn-error.log*
 pnpm-debug.log*
 
 # Runtime data, generated exports and reports
-exports/*
-!exports/.gitkeep
+exports/
 data/*
 !data/.gitkeep
 reports/*

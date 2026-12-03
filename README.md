@@ -1,5 +1,49 @@
 # Ontraport CSV Exporter
 
+## Fresh server deployment
+
+On the new server, create `.env` from `.env.example` and configure the intended
+Ontraport account, the new HubSpot portal's access token, contact property names,
+`POSTGRES_PASSWORD`, and `MIGRATION_CONTROL_TOKEN`. Use an alphanumeric PostgreSQL
+password as described in `.env.example`. Create the two HubSpot checkbox
+properties described below before starting migration workers.
+
+Use the dedicated Compose project `ontraport-production` for this deployment.
+On its first deployment it creates a new PostgreSQL volume, separate from any
+test project's volume. Migration progress lives in PostgreSQL, not in the source
+checkout. Do not copy a previous database volume or restore its backup.
+
+Run these commands from the project directory on the new server:
+
+```bash
+docker compose -p ontraport-production build
+docker compose -p ontraport-production up -d db
+docker compose -p ontraport-production run --rm app npx prisma migrate deploy
+docker compose -p ontraport-production run --rm app node scripts/migrate_activities.js init
+docker compose -p ontraport-production run --rm app node scripts/migrate_activities.js sync-contacts
+docker compose -p ontraport-production run --rm app node scripts/migrate_activities.js sync-source-contacts
+docker compose -p ontraport-production run --rm app node scripts/migrate_activities.js dry-run
+docker compose -p ontraport-production run --rm app node scripts/migrate_activities.js status
+```
+
+Check that `init` reports the intended source account and HubSpot portal. After
+reviewing the dry run, start processing:
+
+```bash
+docker compose -p ontraport-production up -d app
+docker compose -p ontraport-production logs --tail=100 -f app
+```
+
+For an additional contact worker, run
+`docker compose -p ontraport-production up -d contact-worker`.
+Continue using the same project name on every deployment to retain production
+progress. Reusing an existing `ontraport-production` project resumes its database;
+it does not reset it. The checked-in `prisma/migrations` files define the schema
+and must be retained for a fresh database.
+
+Exports, local logs, runtime data, and generated reports are excluded from the
+Docker build and Git. Set up `.env` separately on each server.
+
 ## Import contact logs into HubSpot
 
 The API migration is contact-centric: one worker owns one Ontraport contact,
