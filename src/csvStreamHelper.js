@@ -14,6 +14,7 @@ const fs       = require('fs');
 const path     = require('path');
 const readline = require('readline');
 const logger   = require('./logger');
+const { formatDateValue } = require('./dateFormat');
 
 const EXPORTS_DIR = path.join(__dirname, '..', 'exports');
 if (!fs.existsSync(EXPORTS_DIR)) {
@@ -59,6 +60,15 @@ const FALLBACK_MAP_PATH = path.join(__dirname, '..', 'config', 'field_map.json')
 
 /** Load rich section-aware metadata: [ { field, alias, type, section, options }, ... ] */
 function loadFieldMetadata(objectId) {
+  // The editable per-object map is the source of truth for export columns,
+  // labels and option values. Use API metadata only when no rich map exists.
+  const configuredMap = loadFieldMap(objectId);
+  const configuredFields = Object.entries(configuredMap).flatMap(([field, value]) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? [{ field, ...value }]
+      : []);
+  if (configuredFields.length) return configuredFields;
+
   const metaPath = path.join(FIELD_META_DIR, `${objectId}.json`);
   if (fs.existsSync(metaPath)) {
     try {
@@ -170,6 +180,10 @@ function formatCellValue(fieldKey, rawVal, fieldInfo) {
   const strVal = String(rawVal).trim();
   const normalized = strVal.toLowerCase();
 
+  if (['fulldate', 'date', 'timestamp', 'datetime'].includes(type)) {
+    return formatDateValue(rawVal, type);
+  }
+
   // 1. Contact Tags (contact_cat)
   if (fieldKey === 'contact_cat') {
     let parts = [];
@@ -195,32 +209,36 @@ function formatCellValue(fieldKey, rawVal, fieldInfo) {
   if (type === 'drop' && strVal === '0' && (!options || options['0'] === undefined)) {
     return '';
   }
+  if (type === 'drop') {
+    return options && Object.values(options).includes(strVal)
+      ? strVal : `Unknown option (${strVal})`;
+  }
 
   // 3. Multi-select (type: 'list')
   if (type === 'list' && options) {
-    let parts = [];
-    if (strVal.includes('*/*')) {
-      parts = strVal.split('*/*').map(p => p.trim()).filter(Boolean);
-    } else if (strVal.includes(';')) {
-      parts = strVal.split(';').map(p => p.trim()).filter(Boolean);
-    } else if (strVal.includes(',')) {
-      parts = strVal.split(',').map(p => p.trim()).filter(Boolean);
-    } else {
-      parts = [strVal];
+    let values = rawVal;
+    // API records may contain an array or a JSON-encoded array as well as
+    // Ontraport's */* delimited representation.
+    if (!Array.isArray(values) && strVal.startsWith('[')) {
+      try { values = JSON.parse(strVal); } catch (_) {}
     }
-
-    const labels = parts.map(p => (options[p] !== undefined ? options[p] : p));
+    const parts = (Array.isArray(values) ? values : strVal.split(/\*\/\*|;|,/))
+      .map(value => String(value).trim()).filter(Boolean)
+      .filter(value => value !== '0' || Object.hasOwn(options, '0'));
+    const labels = parts.map(p => Object.hasOwn(options, p) ? options[p]
+      : Object.values(options).includes(p) ? p : `Unknown option (${p})`);
     return labels.join('; ');
   }
 
   // 4. Ontraport subscription status fields (also reported as checkboxes).
   if (fieldKey === 'bulk_mail') {
-    const statusMap = { '1': 'Subscribed', '0': 'Unsubscribed', '2': 'Double Opt-in', '-2': 'Hard Bounce' };
-    return statusMap[strVal] || strVal;
+    // https://api.ontraport.com/doc/#the-contact-object
+    const statusMap = { '0': 'Transactional Only', '1': 'Opted-in', '2': 'Double opt-in', '-2': 'Hard bounce', '-5': 'Under review' };
+    return statusMap[strVal] || `Unknown status (${strVal})`;
   }
   if (fieldKey === 'bulk_sms') {
-    const smsMap = { '1': 'Subscribed', '0': 'Unsubscribed' };
-    return smsMap[strVal] || strVal;
+    const smsMap = { '0': 'One to one only', '1': 'Pending confirmation', '2': 'Opted-in', '-1': 'Hard bounced', '-3': 'Unsubscribed', '-5': 'Pending review' };
+    return smsMap[strVal] || `Unknown status (${strVal})`;
   }
 
   // 5. Single Checkbox / Boolean

@@ -83,12 +83,27 @@
   "bulk_mail": {
     "alias": "Bulk Email Status",
     "section": "Contact Information",
-    "type": "check"
+    "type": "check",
+    "options": {
+      "0": "Transactional Only",
+      "1": "Opted-in",
+      "2": "Double opt-in",
+      "-2": "Hard bounce",
+      "-5": "Under review"
+    }
   },
   "bulk_sms": {
     "alias": "Bulk SMS Status",
     "section": "Contact Information",
-    "type": "check"
+    "type": "check",
+    "options": {
+      "0": "One to one only",
+      "1": "Pending confirmation",
+      "2": "Opted-in",
+      "-1": "Hard bounced",
+      "-3": "Unsubscribed",
+      "-5": "Pending review"
+    }
   },
   "f2541": {
     "alias": "Not a Prospect",
@@ -119,7 +134,8 @@
       "1304": "Opportunity",
       "1305": "SQL",
       "1306": "MQL",
-      "1307": "Subscriber/Cold"
+      "1307": "Subscriber/Cold",
+      "1612": "Opt In Lead"
     }
   },
   "updateCampaign": {
@@ -331,7 +347,8 @@
       "314": "Sales Call (Completed - Won)",
       "316": "Not Qualified (Do Not Send Marketing)",
       "317": "Sales Call (No Show - Manual Follow Up)",
-      "545": "Sales Call (No Show - Automated Follow Up)"
+      "545": "Sales Call (No Show - Automated Follow Up)",
+      "1119": "Unknown option (1119)"
     }
   },
   "f4901": {

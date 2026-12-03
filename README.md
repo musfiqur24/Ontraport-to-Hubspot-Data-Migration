@@ -197,6 +197,14 @@ recordsToCsv(records)
 
 ## CSV Output Details
 
+Date fields (`fulldate` / `date`) export as `YYYY/MM/DD` rather than Unix
+timestamps. Date-and-time fields (`timestamp` / `datetime`) include the time
+and UTC offset, for example `2023/09/08 1:00:00 AM +06:00` with
+`EXPORT_TIMEZONE=Asia/Dhaka`. The default display timezone is UTC. Date-only
+fields retain their UTC calendar date regardless of this setting. Empty and
+unset dates remain blank; already formatted dates are preserved. Generate a
+new export to apply this formatting to previously exported data.
+
 - **Header row** is derived from the union of all keys across all records — no field is silently dropped.
 - **Nested objects** are flattened with dot-notation keys: `address.city`, `custom_fields.budget`.
 - **Arrays** are JSON-stringified into a single cell.

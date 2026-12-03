@@ -7,7 +7,7 @@ const { MigrationError, sleep } = require('./api');
 const { buildNote, buildActivity, activityTypeFor, sourceMarker, activityPath, matchesSource, reconciliationProperties } = require('./payload');
 const condition = (op, value) => ({ field: { field: 'id' }, op, value: { value: String(value) } });
 const contactCreateFields = ['id', 'fn', 'firstname', 'lastname', 'email', 'f1834', 'sms_number', 'title',
-  'address', 'address2', 'city', 'state', 'zip', 'country', 'website'];
+  'address', 'address2', 'city', 'state', 'zip', 'country', 'website', 'timezone'];
 
 function hubspotContactProperties(run, row) {
   const value = key => String(row[key] ?? '').trim();
@@ -28,6 +28,7 @@ function hubspotContactProperties(run, row) {
     phone: value('f1834') || value('sms_number'), jobtitle: value('title'),
     address: [value('address'), value('address2')].filter(Boolean).join(', '),
     city: value('city'), state: value('state'), zip: value('zip'), country: value('country'), website: value('website'),
+    timezone: value('timezone'),
   };
   for (const [key, fieldValue] of Object.entries(mapped)) if (fieldValue) properties[key] = fieldValue;
   return properties;
