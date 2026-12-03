@@ -293,7 +293,10 @@ class Engine {
       }
       if (this.shouldStop()) throw new MigrationError('STOPPED', 'Stopped while processing contact', { retry: true });
       const counts = await this.db.activityJob.groupBy({ by: ['status'], where: {
-        runId, sourceContactId: current.sourceContactId, ...selectedJobWhere(),
+        runId, sourceContactId: current.sourceContactId,
+        // Successful jobs retain their status/IDs but discard source payloads.
+        // Count them without requiring the removed payload.type field.
+        OR: [{ status: 'SUCCEEDED' }, selectedJobWhere()],
       },
         _count: { _all: true } });
       const state = Object.fromEntries(counts.map(row => [row.status, row._count._all]));

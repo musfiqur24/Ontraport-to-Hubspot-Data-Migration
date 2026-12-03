@@ -34,8 +34,13 @@ docker compose -p ontraport-production up -d app
 docker compose -p ontraport-production logs --tail=100 -f app
 ```
 
-For an additional contact worker, run
+For four additional contact workers, run
 `docker compose -p ontraport-production up -d contact-worker`.
+The `contact-worker` service defaults to four replicas, giving five workers in
+total with `app`. To start all five together after initialization, run
+`docker compose -p ontraport-production up -d app contact-worker`.
+They share PostgreSQL contact leases and API budgets; the configured API limits
+apply across the workers rather than separately to each worker.
 Continue using the same project name on every deployment to retain production
 progress. Reusing an existing `ontraport-production` project resumes its database;
 it does not reset it. The checked-in `prisma/migrations` files define the schema

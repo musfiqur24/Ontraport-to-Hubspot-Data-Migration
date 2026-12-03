@@ -44,6 +44,8 @@ services:
       - migration
 
   contact-worker:
+    deploy:
+      replicas: 4
     build:
       context: .
       dockerfile: Dockerfile
