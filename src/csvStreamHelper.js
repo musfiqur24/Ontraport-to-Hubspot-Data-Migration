@@ -15,6 +15,7 @@ const path     = require('path');
 const readline = require('readline');
 const logger   = require('./logger');
 const { formatDateValue } = require('./dateFormat');
+const { fetchAllRecordsStream } = require('./ontraport');
 
 const EXPORTS_DIR = path.join(__dirname, '..', 'exports');
 if (!fs.existsSync(EXPORTS_DIR)) {
@@ -173,12 +174,23 @@ function escapeCsvCell(val) {
  * into their human-readable labels for dropdowns, multi-selects, checkboxes, tags, and statuses.
  */
 function formatCellValue(fieldKey, rawVal, fieldInfo) {
+  if (fieldInfo?.type === 'company_name') {
+    const id = String(rawVal ?? '').trim();
+    if (!id || /^(0|null|undefined)$/i.test(id)) return 'null';
+    if (!/^\d+$/.test(id)) return rawVal;
+    const name = fieldInfo.options && Object.hasOwn(fieldInfo.options, id)
+      ? String(fieldInfo.options[id] ?? '').trim() : '';
+    return name || 'null';
+  }
   if (rawVal === null || rawVal === undefined || rawVal === '') return '';
 
   const type = fieldInfo ? fieldInfo.type : '';
   const options = (fieldInfo && fieldInfo.options) ? fieldInfo.options : null;
   const strVal = String(rawVal).trim();
   const normalized = strVal.toLowerCase();
+
+  // Parent options describe the related model, rather than value labels.
+  if (type === 'parent') return rawVal;
 
   if (['fulldate', 'date', 'timestamp', 'datetime'].includes(type)) {
     return formatDateValue(rawVal, type);
@@ -382,6 +394,28 @@ class MultiPartCsvStreamWriter {
       const type = (info && info.type) || (full && full.type) || '';
       const options = (info && info.options) || (full && full.options) || null;
       fieldInfoMap.set(f, { type, options });
+    }
+
+    // Resolve the two contact company columns in place without adding columns.
+    const companyFields = String(this.objectId) === '0'
+      ? ['company', 'f2397'].filter(field => {
+        const info = fieldInfoMap.get(field);
+        return info?.type === 'parent' && String(info.options?.model) === '150';
+      }) : [];
+    if (companyFields.length) {
+      const companyNames = Object.create(null);
+      await fetchAllRecordsStream(150, {
+        onBatch: records => {
+          for (const record of records) {
+            if (record.id != null && record.name != null) {
+              companyNames[String(record.id)] = record.name;
+            }
+          }
+        },
+      });
+      for (const field of companyFields) {
+        fieldInfoMap.set(field, { type: 'company_name', options: companyNames });
+      }
     }
 
     // Save discovered field names as a reference file

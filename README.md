@@ -83,6 +83,17 @@ npm run migration -- start
 
 Inspect progress using `npm run migration -- status`, errors using `npm run migration -- errors`, and one record using `npm run migration -- job --log-id 123456`. Run `npm run migration -- help` for recovery commands. The `import:activities` alias now uses this database service. Existing CSV export endpoints continue to work.
 
+Temporary Ontraport responses missing the API `code` field now defer the read
+with a shared 30-second cooldown instead of permanently pausing migration.
+HTTP rate limits and temporary server/network failures also use shared cooldowns.
+Existing workers' startup identity checks share the saved account's API budget
+and retry temporary failures up to six attempts before exiting for Docker to
+restart them. Authentication, account identity, schema, and explicit Ontraport
+API errors still require investigation. An existing saved pause must be cleared
+with `node scripts/migrate_activities.js resume` after resolving its cause.
+
+Run API recovery regression checks with `node --test scripts/migration_api.test.js`.
+
 ### Worker memory recycling
 
 Docker workers are gracefully recycled every five hours by default. The worker

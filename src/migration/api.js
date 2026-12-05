@@ -103,8 +103,17 @@ class Api {
     try {
       const response = await this.transport.request({ ...config, baseURL: service === 'ontraport'
         ? 'https://api.ontraport.com/1' : 'https://api.hubapi.com', headers });
-      if (service === 'ontraport' && Number(response.data?.code) !== 0) {
-        throw new MigrationError('SOURCE_API_ERROR', `Ontraport error code ${response.data?.code}`, { pause: true });
+      if (service === 'ontraport' && (response.data?.code === null || response.data?.code === '' || Number(response.data?.code) !== 0)) {
+        if (response.data?.code === undefined || response.data?.code === null || response.data?.code === '') {
+          // An empty/HTML/proxy response is not evidence of an account problem.
+          // Share a cooldown across workers; retry the read from its durable cursor.
+          throw new MigrationError('TEMPORARY', 'Ontraport response missing API code', {
+            retry: true, retryMs: 30000, service, httpStatus: response.status,
+          });
+        }
+        throw new MigrationError('SOURCE_API_ERROR', `Ontraport error code ${response.data?.code}`, {
+          pause: true, service, httpStatus: response.status,
+        });
       }
       const remainingHeader = response.headers?.['x-hubspot-ratelimit-daily-remaining'];
       const remaining = remainingHeader === undefined ? NaN : Number(remainingHeader);
@@ -115,11 +124,12 @@ class Api {
     } catch (err) {
       // Failures after a successful HTTP response (including persisting a budget)
       // must not turn a committed create into a retryable job.
-      if (err instanceof MigrationError) throw err;
-      const failure = errorFromResponse(err, service, write);
+      const failure = err instanceof MigrationError ? err : errorFromResponse(err, service, write);
       if (failure.code === 'RATE_LIMIT' || failure.code === 'TEMPORARY') {
         if (failure.daily) failure.retryMs = nextDay(new Date(), this.o.timezone) - new Date();
         await this.block(service, failure.retryMs);
+        this.logger.warn('API cooldown scheduled', { service, code: failure.code,
+          httpStatus: failure.httpStatus, retryMs: failure.retryMs });
       }
       throw failure;
     }
@@ -128,20 +138,40 @@ class Api {
   source(config) { return this.request('ontraport', config); }
   target(config, options) { return this.request('hubspot', config, options); }
 
+  async identifyRequest(service, config) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        // Existing runs have identities: startup calls must share worker budgets.
+        if (service === 'ontraport' ? this.sourceAccountId : this.portalId) {
+          return await this.request(service, config);
+        }
+        return (await this.transport.request(config)).data;
+      } catch (err) {
+        const failure = err instanceof MigrationError ? err : errorFromResponse(err, service, false);
+        if (!failure.retry || attempt >= 6) throw failure;
+        const delay = Math.max(failure.retryMs || 0, retryDelay({}, attempt));
+        this.logger.warn('Startup API request deferred', { service, code: failure.code, attempt, retryMs: delay });
+        const until = Date.now() + delay;
+        while (Date.now() < until) {
+          if (this.shouldStop()) throw new MigrationError('STOPPED', 'Graceful shutdown requested', { retry: true });
+          await sleep(Math.min(1000, until - Date.now()));
+        }
+      }
+    }
+  }
+
   async identify({ snapshot = true } = {}) {
-    // Bootstrap calls occur only at startup, before account-scoped budgets exist.
-    const transport = this.transport;
     let source, target;
     try {
-      source = (await transport.request({ method: 'GET', url: 'https://api.ontraport.com/1/objects', params: snapshot
+      source = await this.identifyRequest('ontraport', { method: 'GET', url: 'https://api.ontraport.com/1/objects', params: snapshot
         ? { objectID: 4, range: 1, sort: 'id', sortDir: 'desc', condition: JSON.stringify(selectedLogConditions()) } : { objectID: 0, range: 1, listFields: 'id' },
-        headers: { 'Api-Key': this.o.apiKey, 'Api-Appid': this.o.appId } })).data;
-    } catch (err) { throw errorFromResponse(err, 'ontraport', false); }
+        headers: { 'Api-Key': this.o.apiKey, 'Api-Appid': this.o.appId } });
+    } catch (err) { throw err instanceof MigrationError ? err : errorFromResponse(err, 'ontraport', false); }
     if (Number(source?.code) !== 0 || !source.account_id) throw new MigrationError('SOURCE_IDENTITY', 'Cannot identify Ontraport account');
     try {
-      target = (await transport.request({ method: 'GET', url: 'https://api.hubapi.com/account-info/v3/details',
-        headers: { Authorization: `Bearer ${this.o.token}` } })).data;
-    } catch (err) { throw errorFromResponse(err, 'hubspot', false); }
+      target = await this.identifyRequest('hubspot', { method: 'GET', url: 'https://api.hubapi.com/account-info/v3/details',
+        headers: { Authorization: `Bearer ${this.o.token}` } });
+    } catch (err) { throw err instanceof MigrationError ? err : errorFromResponse(err, 'hubspot', false); }
     if (!target?.portalId) throw new MigrationError('TARGET_IDENTITY', 'Cannot identify HubSpot portal');
     this.sourceAccountId = String(source.account_id); this.portalId = String(target.portalId);
     return source;

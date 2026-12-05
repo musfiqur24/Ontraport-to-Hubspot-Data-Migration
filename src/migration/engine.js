@@ -69,6 +69,8 @@ class Engine {
 
   async verify() {
     const run = await this.store.run();
+    this.api.sourceAccountId = run.sourceAccountId;
+    this.api.portalId = run.portalId;
     const source = await this.api.identify();
     await this.store.init(source, this.api.portalId); // Verify persisted identity/settings.
     return run;
